@@ -6,3 +6,28 @@ dist = "dist"
 [serve]
 port = 8080
 open = false
+
+[watch]
+ignore = [
+    ".git",
+    ".vscode",
+    "target",
+    "dist",
+    "audit_checkpoints.db",
+    "audit_checkpoints.db-shm",
+    "audit_checkpoints.db-wal",
+    "build_log.txt",
+    "logs"
+]
+
+[[proxy]]
+rewrite = "/api/"
+backend = "http://localhost:8000/api/"
+
+[[proxy]]
+rewrite = "/agent/"
+backend = "http://localhost:8000/agent/"
+
+[[proxy]]
+rewrite = "/palace/"
+backend = "http://localhost:8000/palace/"

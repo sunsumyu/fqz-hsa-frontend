@@ -19,14 +19,97 @@ use crate::pages::agent::AgentPage;
 use crate::pages::palace::PalacePage;
 use crate::pages::memory_auditor::MemoryAuditorPage;
 use crate::pages::portal::PortalPage;
+use crate::pages::endpoint_management::EndpointManagementPage;
+use crate::pages::token_governance::TokenGovernancePage;
+use crate::pages::memory_health::MemoryHealthPage;
+use crate::pages::prompts_manager::PromptsManagerPage;
+use crate::pages::audit_dashboard::AuditDashboardPage;
+use crate::pages::audit_history::AuditHistoryPage;
 use crate::components::sidebar::Sidebar;
 use crate::components::template_editor::TemplateEditor;
 use crate::components::tenant_selector::{TenantSelector, TenantContext, get_initial_tenant};
+use wasm_bindgen::prelude::*;
+use web_sys::{window, EventTarget};
 
 #[component]
 pub fn App() -> impl IntoView {
     let (disable_security_mask, set_disable_security_mask) = create_signal(false);
     provide_context((disable_security_mask, set_disable_security_mask));
+
+    // [V182.0] 窗口失焦时禁用 backdrop-filter，解决截图工具导致页面变白的问题
+    // 截图工具（Win+Shift+S、Snipaste 等）触发 window blur 事件时，
+    // GPU 合成的 backdrop-filter 效果可能无法正确渲染，导致页面显示空白
+    create_effect(move |_| {
+        #[cfg(target_arch = "wasm32")]
+        {
+            let win = window().expect("window should exist");
+
+            // 监听窗口失焦事件
+            let blur_callback = Closure::<dyn Fn()>::new(move || {
+                set_disable_security_mask.set(true);
+            });
+
+            // 监听窗口聚焦事件
+            let focus_callback = Closure::<dyn Fn()>::new(move || {
+                set_disable_security_mask.set(false);
+            });
+
+            // 注册事件监听
+            let _ = win.add_event_listener_with_callback("blur", blur_callback.as_ref().unchecked_ref());
+            let _ = win.add_event_listener_with_callback("focus", focus_callback.as_ref().unchecked_ref());
+
+            // 泄漏闭包以保持事件监听器有效（组件生命周期内）
+            blur_callback.forget();
+            focus_callback.forget();
+        }
+
+        // 初始返回值
+        ()
+    });
+
+    // [V182.1] 全局效果：当 disable_security_mask 变化时，禁用所有 backdrop-filter
+    // 包括：body 添加 no-security-mask 类 + 直接清除内联 style 中的 backdrop-filter
+    // 内联 style 的优先级高于 CSS 类选择器，必须用 JS 直接操作
+    create_effect(move |_| {
+        let is_disabled = disable_security_mask.get();
+        #[cfg(target_arch = "wasm32")]
+        {
+            if let Some(doc) = window().expect("window should exist").document() {
+                // 1. 切换 body class（覆盖 CSS 文件中的 backdrop-filter）
+                if let Some(body) = doc.body() {
+                    if is_disabled {
+                        let _ = body.class_list().add_1("no-security-mask");
+                    } else {
+                        let _ = body.class_list().remove_1("no-security-mask");
+                    }
+                }
+                // 2. 清除/恢复内联 style 中的 backdrop-filter
+                // 内联 style 优先级高于 CSS 类，必须直接操作 DOM
+                let js_code = if is_disabled {
+                    r#"
+                    document.querySelectorAll('[style*="backdrop-filter"]').forEach(function(el) {
+                        if (!el._savedBackdropFilter) {
+                            el._savedBackdropFilter = el.style.backdropFilter || el.style.webkitBackdropFilter || '';
+                        }
+                        el.style.backdropFilter = 'none';
+                        el.style.webkitBackdropFilter = 'none';
+                    });
+                    "#
+                } else {
+                    r#"
+                    document.querySelectorAll('[style*="backdrop-filter"]').forEach(function(el) {
+                        if (el._savedBackdropFilter) {
+                            el.style.backdropFilter = el._savedBackdropFilter;
+                            el.style.webkitBackdropFilter = el._savedBackdropFilter;
+                            delete el._savedBackdropFilter;
+                        }
+                    });
+                    "#
+                };
+                let _ = js_sys::eval(js_code);
+            }
+        }
+    });
 
     // [V181.0] 多租户状态管理
     let (tenant_id, set_tenant_id) = create_signal(get_initial_tenant());
@@ -58,6 +141,12 @@ pub fn App() -> impl IntoView {
                             <Route path="/palace" view=PalacePage/>
                             <Route path="/memory-auditor" view=MemoryAuditorPage/>
                             <Route path="/portal" view=PortalPage/>
+                            <Route path="/endpoint-management" view=EndpointManagementPage/>
+                            <Route path="/token-governance" view=TokenGovernancePage/>
+                            <Route path="/memory-health" view=MemoryHealthPage/>
+                            <Route path="/prompts-manager" view=PromptsManagerPage/>
+                            <Route path="/audit-dashboard" view=AuditDashboardPage/>
+                            <Route path="/audit-history" view=AuditHistoryPage/>
                             <Route path="/document-edit/:id" view=AuditPage/>
                             <Route path="/*any" view=NotFound/>
                         </Routes>

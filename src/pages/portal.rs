@@ -92,7 +92,7 @@ pub fn PortalPage() -> impl IntoView {
             </div>
 
             <div class="portal-grid">
-                <A href="/" class="portal-card">
+                <A href="/audit-dashboard" class="portal-card">
                     <span class="card-tag">"LIVE"</span>
                     <div class="icon-box">"📊"</div>
                     <h3>"性能监控中心"</h3>
@@ -111,12 +111,36 @@ pub fn PortalPage() -> impl IntoView {
                     <p style="color: #94a3b8;">"可视化审计证据链条，探索实体间的隐秘关联。"</p>
                 </A>
 
-                <div class="portal-card" on:click=|_| { /* TODO */ }>
-                    <span class="card-tag">"Memory V4"</span>
-                    <div class="icon-box">"🛡️"</div>
-                    <h3>"租户隔离管控"</h3>
-                    <p style="color: #94a3b8;">"管理多租户物理分片隔离状态，确保数据合规与安全。"</p>
-                </div>
+                <A href="/endpoint-management" class="portal-card">
+                    <div class="icon-box">"⚡"</div>
+                    <h3>"算力网格监控"</h3>
+                    <p style="color: #94a3b8;">"实时追踪物理节点健康度、并发调度权重及负载状态。"</p>
+                </A>
+
+                <A href="/token-governance" class="portal-card">
+                    <div class="icon-box">"💰"</div>
+                    <h3>"Token 成本治理"</h3>
+                    <p style="color: #94a3b8;">"透视不同模型供应商（Tier-1/2）的消耗明细与性价比。"</p>
+                </A>
+
+                <A href="/audit-history" class="portal-card">
+                    <div class="icon-box">"🕒"</div>
+                    <h3>"历史审计对比"</h3>
+                    <p style="color: #94a3b8;">"回溯历次重构前后的性能曲线，进行多版本 Delta 分析。"</p>
+                </A>
+
+                <A href="/memory-health" class="portal-card">
+                    <span class="card-tag" style="background:#818cf8;">"Memory V4.6"</span>
+                    <div class="icon-box">"🧠"</div>
+                    <h3>"记忆中枢监控"</h3>
+                    <p style="color: #94a3b8;">"实时查看 L0-L3 四层记忆架构、Redis 状态及淘汰引擎控制。"</p>
+                </A>
+
+                <A href="/prompts-manager" class="portal-card">
+                    <div class="icon-box">"✍️"</div>
+                    <h3>"提示词版本管理"</h3>
+                    <p style="color: #94a3b8;">"在线编辑 CoT 模板、实时变量注入检测、版本热 Bump 与对比。"</p>
+                </A>
             </div>
 
             <div class="roadmap-container">

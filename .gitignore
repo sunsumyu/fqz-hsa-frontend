@@ -30,3 +30,9 @@ user_files/
 scripts
 docs
 .gitignore
+target_check/
+audit_checkpoints.db
+audit_checkpoints.db-shm
+audit_checkpoints.db-wal
+build_log.txt
+test_out.txt

@@ -119,6 +119,7 @@ body {
     flex: 1;
     overflow-y: auto;
     padding: 24px;
+    box-sizing: border-box;
 }
 
 /* Common Page Elements */
@@ -906,6 +907,7 @@ body {
     display: flex;
     flex-direction: column;
     gap: 16px;
+    overflow-y: auto;
 }
 
 .quick-action-card {
@@ -996,14 +998,27 @@ body {
 }
 
 /* 关闭安全屏蔽时的强制可见样式 */
+/* 覆盖所有使用 backdrop-filter 的元素，解决截图时页面变白的问题 */
 .no-security-mask .modal-overlay,
 .no-security-mask .agent-container,
 .no-security-mask .el-dialog,
 .no-security-mask .el-overlay,
 .no-security-mask .chat-input-area,
-.no-security-mask .agent-main {
+.no-security-mask .agent-main,
+.no-security-mask .audit-card,
+.no-security-mask .audit-v2-container,
+.no-security-mask .hud-card,
+.no-security-mask .portal-card {
     visibility: visible !important;
     display: flex !important;
+    opacity: 1 !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    filter: none !important;
+}
+
+.no-security-mask .markdown-content table {
+    visibility: visible !important;
     opacity: 1 !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;

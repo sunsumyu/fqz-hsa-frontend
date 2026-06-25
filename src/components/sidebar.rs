@@ -26,6 +26,27 @@ pub fn Sidebar() -> impl IntoView {
                     </A>
                 </div>
                 <div class="menu-group">
+                    <div class="group-title">"算力与治理"</div>
+                    <A href="/endpoint-management" class="menu-item" active_class="active">
+                        <i class="el-icon-cpu"></i> "算力监控"
+                    </A>
+                    <A href="/token-governance" class="menu-item" active_class="active">
+                        <i class="el-icon-money"></i> "成本治理"
+                    </A>
+                    <A href="/memory-health" class="menu-item" active_class="active">
+                        <i class="el-icon-headset"></i> "记忆中枢"
+                    </A>
+                    <A href="/prompts-manager" class="menu-item" active_class="active">
+                        <i class="el-icon-edit-outline"></i> "提示词管理"
+                    </A>
+                    <A href="/audit-dashboard" class="menu-item" active_class="active">
+                        <i class="el-icon-pie-chart"></i> "性能监控"
+                    </A>
+                    <A href="/audit-history" class="menu-item" active_class="active">
+                        <i class="el-icon-time"></i> "审计历史"
+                    </A>
+                </div>
+                <div class="menu-group">
                     <div class="group-title">"数据中心"</div>
                     <A href="/" exact=true class="menu-item" active_class="active">
                         <i class="el-icon-pie-chart"></i> "数据统计分析"

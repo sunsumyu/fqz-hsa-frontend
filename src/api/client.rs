@@ -2,7 +2,7 @@ use gloo_net::http::Request;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-pub const BASE_URL: &str = "http://127.0.0.1:18882";
+pub const BASE_URL: &str = "";
 
 pub async fn post<T, R>(url: &str, body: &T) -> Result<R, String>
 where
@@ -70,7 +70,7 @@ pub async fn get_history() -> Result<Vec<ChatMessage>, String> {
     let session_id = get_or_create_session_id();
     let tenant_id = get_current_tenant_id();
     let full_url = format!("{}/agent/history", BASE_URL);
-    
+
     let response = Request::get(&full_url)
         .header("X-Session-Id", &session_id)
         .header("X-Tenant-Id", &tenant_id)
@@ -104,7 +104,7 @@ pub fn get_or_create_session_id() -> String {
     }
 }
 
-/// [NEW] 强制重置会话 ID，实现“新对话”功能
+/// [NEW] 强制重置会话 ID，实现"新对话"功能
 pub fn reset_session_id() -> String {
     let storage = web_sys::window().unwrap().local_storage().unwrap().unwrap();
     let now = js_sys::Date::now().to_string();
@@ -143,7 +143,7 @@ pub async fn get_models() -> Result<Vec<ModelInfo>, String> {
 
 pub async fn post_chat_stream(message: &str, model_id: Option<String>) -> Result<impl futures::Stream<Item = Result<String, String>>, String> {
     let full_url = format!("{}/agent/chat", BASE_URL);
-    
+
     // 构造 JSON 报文以支持参数扩展
     let body_json = json!({
         "input": message,
@@ -186,7 +186,7 @@ pub async fn post_chat_stream(message: &str, model_id: Option<String>) -> Result
 
 pub async fn update_state(findings: &str) -> Result<(), String> {
     let body = json!({ "findings": [findings] });
-    
+
     let _: serde_json::Value = post("/agent/update_state", &body).await?;
     web_sys::console::log_1(&"State update successful".into());
     Ok(())
@@ -197,7 +197,7 @@ pub async fn fork_session(source: &str, target: &str) -> Result<String, String> 
         "sourceSessionId": source,
         "targetSessionId": target
     });
-    
+
     let res: serde_json::Value = post("/agent/fork", &body).await?;
     Ok(res["targetSession"].as_str().unwrap_or(target).to_string())
 }
@@ -221,6 +221,7 @@ pub struct ModelMetrics {
     #[serde(default)] pub rpm_limit: u64,
     #[serde(default)] pub current_tpm: u64,
     #[serde(default)] pub tpm_limit: u64,
+    #[serde(default)] pub remaining_tokens: Option<u64>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -242,17 +243,19 @@ pub struct TraceNode {
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct TraceResponse {
-    pub total_nodes: u32,
-    pub total_ms: u64,
-    pub nodes: Vec<TraceNode>,
+    #[serde(default)] pub total_nodes: u32,
+    #[serde(default)] pub total_ms: u64,
+    #[serde(default)] pub nodes: Vec<TraceNode>,
+    #[serde(default)] pub status: Option<String>,
+    #[serde(default)] pub message: Option<String>,
 }
 
 pub async fn get_metrics() -> Result<MetricsResponse, String> {
-    get("/agent/metrics").await
+    get("/agent/statistics").await
 }
 
 pub async fn get_trace() -> Result<TraceResponse, String> {
-    get("/agent/trace").await
+    get("/agent/trajectory").await
 }
 
 pub async fn probe_models() -> Result<serde_json::Value, String> {
@@ -339,4 +342,263 @@ pub async fn resolve_conflict(finding_a: &str, finding_b: &str, keep_a: bool, ke
     });
     let _: serde_json::Value = post("/palace/conflicts/resolve", &body).await?;
     Ok(())
+}
+
+// === Migrated Operations & Monitoring APIs ===
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct UsageNode {
+    pub id: String,
+    pub provider: String,
+    pub tier: i32,
+    pub status: String,
+    pub daily_tokens: u64,
+    pub daily_requests: u64,
+    pub total_tokens: u64,
+    pub daily_quota: u64,
+    pub quota_pct: f64,
+    pub cost_usd: f64,
+    pub stability: u32,
+    pub avg_latency_ms: u32,
+    pub burnout_rounds: serde_json::Value,
+    pub last_error: Option<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct UsageStatsData {
+    pub timestamp: String,
+    pub today: String,
+    pub total_daily_tokens: u64,
+    pub total_daily_cost_usd: f64,
+    pub active_nodes: u32,
+    pub blacklisted_nodes: u32,
+    pub nodes: Vec<UsageNode>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct UsageStatsResponse {
+    pub ok: bool,
+    pub data: UsageStatsData,
+}
+
+pub async fn get_usage_stats() -> Result<UsageStatsResponse, String> {
+    get("/api/usage/stats").await
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct SimpleOkMessageResponse {
+    pub ok: bool,
+    pub message: String,
+}
+
+pub async fn reset_blacklists() -> Result<SimpleOkMessageResponse, String> {
+    post("/api/usage/reset-blacklists", &json!({})).await
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct L0WorkingStats {
+    pub active: usize,
+    pub expired_pending_gc: usize,
+    pub backend: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct LayerStatus {
+    pub status: String,
+    pub backend: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct MemoryLayers {
+    pub l0_working: L0WorkingStats,
+    pub l1_semantic: LayerStatus,
+    pub l2_episodic: LayerStatus,
+    pub l3_perceptual: LayerStatus,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct InfraStatus {
+    pub redis: String,
+    pub tenant_shards: usize,
+    pub model_mode: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct MemoryStatsData {
+    pub memory_mode: String,
+    pub layers: MemoryLayers,
+    pub infrastructure: InfraStatus,
+    pub timestamp: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct MemoryStatsResponse {
+    pub ok: bool,
+    pub data: MemoryStatsData,
+}
+
+pub async fn get_memory_stats() -> Result<MemoryStatsResponse, String> {
+    get("/api/memory/stats").await
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct GCReport {
+    pub importance_evicted: usize,
+    pub time_evicted: usize,
+    pub l0_expired: usize,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct GCResponse {
+    pub ok: bool,
+    pub report: Option<GCReport>,
+    pub error: Option<String>,
+}
+
+pub async fn trigger_memory_gc(strategy: &str, threshold: f64, max_age_days: u32) -> Result<GCResponse, String> {
+    post(&format!("/api/memory/forget?strategy={}&threshold={}&max_age_days={}", strategy, threshold, max_age_days), &json!({})).await
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct PromptInfo {
+    pub id: String,
+    pub version: String,
+    pub description: String,
+    pub variables: Vec<String>,
+    #[serde(rename = "has_messages_placeholder", default)]
+    pub has_messages_placeholder: bool,
+    #[serde(rename = "human_suffix")]
+    pub human_suffix: Option<String>,
+    #[serde(rename = "content_hash")]
+    pub content_hash: String,
+    #[serde(rename = "history_count")]
+    pub history_count: usize,
+    #[serde(rename = "last_modified")]
+    pub last_modified: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct PromptListResponse {
+    pub ok: bool,
+    pub prompts: Vec<PromptInfo>,
+}
+
+pub async fn get_prompts_list() -> Result<PromptListResponse, String> {
+    get("/api/prompts/list").await
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct PromptDetail {
+    pub id: String,
+    pub version: String,
+    pub description: String,
+    pub variables: Vec<String>,
+    #[serde(rename = "has_messages_placeholder", default)]
+    pub has_messages_placeholder: bool,
+    #[serde(rename = "system_template")]
+    pub system_template: String,
+    #[serde(rename = "human_suffix")]
+    pub human_suffix: Option<String>,
+    #[serde(rename = "content_hash")]
+    pub content_hash: String,
+    #[serde(rename = "last_modified")]
+    pub last_modified: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct PromptDetailResponse {
+    pub ok: bool,
+    pub data: PromptDetail,
+}
+
+pub async fn get_prompt_details(prompt_id: &str) -> Result<PromptDetailResponse, String> {
+    get(&format!("/api/prompts/{}/details", prompt_id)).await
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct PromptHistoryItem {
+    pub id: String,
+    pub version: String,
+    pub description: String,
+    pub variables: Vec<String>,
+    #[serde(rename = "has_messages_placeholder", default)]
+    pub has_messages_placeholder: bool,
+    #[serde(rename = "system_template")]
+    pub system_template: String,
+    #[serde(rename = "human_suffix")]
+    pub human_suffix: Option<String>,
+    #[serde(rename = "last_modified")]
+    pub last_modified: String,
+    #[serde(rename = "file_size")]
+    pub file_size: u64,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct PromptHistoryResponse {
+    pub ok: bool,
+    pub history: Vec<PromptHistoryItem>,
+}
+
+pub async fn get_prompt_history(prompt_id: &str) -> Result<PromptHistoryResponse, String> {
+    get(&format!("/api/prompts/{}/history", prompt_id)).await
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct PromptSaveRequest {
+    #[serde(rename = "prompt_id")]
+    pub prompt_id: String,
+    pub version: String,
+    pub description: String,
+    #[serde(rename = "system_template")]
+    pub system_template: String,
+    pub variables: Vec<String>,
+    #[serde(rename = "has_messages_placeholder")]
+    pub has_messages_placeholder: bool,
+    #[serde(rename = "human_suffix")]
+    pub human_suffix: Option<String>,
+}
+
+pub async fn save_prompt(req: &PromptSaveRequest) -> Result<PromptSaveResponse, String> {
+    post("/api/prompts/save", req).await
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct PromptSaveResponse {
+    pub ok: bool,
+    pub message: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct PromptRollbackRequest {
+    #[serde(rename = "prompt_id")]
+    pub prompt_id: String,
+    #[serde(rename = "target_version")]
+    pub target_version: String,
+}
+
+pub async fn rollback_prompt(req: &PromptRollbackRequest) -> Result<PromptSaveResponse, String> {
+    post("/api/prompts/rollback", req).await
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct PromptCompareResponse {
+    pub ok: bool,
+    #[serde(rename = "prompt_id")]
+    pub prompt_id: String,
+    #[serde(rename = "version_a")]
+    pub version_a: String,
+    #[serde(rename = "version_b")]
+    pub version_b: String,
+    #[serde(rename = "template_a")]
+    pub template_a: String,
+    #[serde(rename = "template_b")]
+    pub template_b: String,
+    #[serde(rename = "desc_a")]
+    pub desc_a: String,
+    #[serde(rename = "desc_b")]
+    pub desc_b: String,
+}
+
+pub async fn compare_prompts(prompt_id: &str, version_a: &str, version_b: &str) -> Result<PromptCompareResponse, String> {
+    get(&format!("/api/prompts/compare?prompt_id={}&version_a={}&version_b={}", prompt_id, version_a, version_b)).await
 }

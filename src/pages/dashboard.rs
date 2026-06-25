@@ -3,18 +3,38 @@ use leptos_router::A;
 
 #[component]
 pub fn DashboardPage() -> impl IntoView {
+    let (refresh_trigger, set_refresh_trigger) = create_signal(0);
+    
+    // 搜索、过滤和排序的状态信号
+    let (search_query, set_search_query) = create_signal("".to_string());
+    let (provider_filter, set_provider_filter) = create_signal("all".to_string());
+    let (sort_field, set_sort_field) = create_signal("name".to_string());
+    let (sort_desc, set_sort_desc) = create_signal(false);
+
+
     // 实时拉取后端指标
-    let metrics_res = create_resource(|| (), |_| async { crate::api::client::get_metrics().await });
-    let trace_res = create_resource(|| (), |_| async { crate::api::client::get_trace().await });
+    let metrics_res = create_resource(
+        move || refresh_trigger.get(),
+        |_| async { crate::api::client::get_metrics().await }
+    );
+    let trace_res = create_resource(
+        move || refresh_trigger.get(),
+        |_| async { crate::api::client::get_trace().await }
+    );
 
     // 自动刷新：每 8 秒重新拉取
-    set_interval(
+    let refresh_interval = set_interval_with_handle(
         move || {
-            metrics_res.refetch();
-            trace_res.refetch();
+            set_refresh_trigger.update(|n| *n += 1);
         },
         std::time::Duration::from_secs(8),
     );
+
+    on_cleanup(move || {
+        if let Ok(handle) = refresh_interval {
+            handle.clear();
+        }
+    });
 
     // [V5.3.0] 算力体检 Action
     let (probing, set_probing) = create_signal(false);
@@ -23,7 +43,7 @@ pub fn DashboardPage() -> impl IntoView {
         spawn_local(async move {
             let _ = crate::api::client::probe_models().await;
             set_probing.set(false);
-            metrics_res.refetch();
+            set_refresh_trigger.update(|n| *n += 1);
         });
     };
 
@@ -65,7 +85,7 @@ pub fn DashboardPage() -> impl IntoView {
             </header>
 
             // ---- 第一行：总览卡片（含今日调用次数 RPD）----
-            <Suspense fallback=move || view! { <div style="color: #909399;">"加载指标中..."</div> }>
+            <Transition fallback=move || view! { <div style="color: #909399;">"加载指标中..."</div> }>
                 {move || metrics_res.get().map(|res| match res {
                     Ok(m) => {
                         let total_daily = m.total_daily_tokens;
@@ -101,62 +121,302 @@ pub fn DashboardPage() -> impl IntoView {
                     },
                     Err(e) => view! { <div style="color: #f5222d;">{format!("指标加载失败: {}", e)}</div> }.into_view()
                 })}
-            </Suspense>
+            </Transition>
 
             <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px;">
-                // ---- 左侧：模型用量表（含 RPD / RPM 维度）----
-                <div class="card" style="padding: 0;">
-                    <div style="padding: 16px 24px; border-bottom: 1px solid #f0f0f0; font-weight: 600; font-size: 15px; display: flex; justify-content: space-between; align-items: center;">
-                        <span>"模型算力消耗明细"</span>
+                <div class="card" style="padding: 0; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05); border-radius: 8px; overflow: hidden; background: #fff;">
+                    <div style="padding: 16px 24px; border-bottom: 1px solid #f0f0f0; font-weight: 600; font-size: 15px; display: flex; justify-content: space-between; align-items: center; background: #fff;">
+                        <span style="color: #1a1a1a; font-size: 16px;">"模型算力消耗明细"</span>
                         <span style="font-size: 11px; color: #909399;">"每 8 秒自动刷新"</span>
                     </div>
-                    <Suspense fallback=move || view! { <div style="padding: 24px; color: #909399;">"加载中..."</div> }>
+                    
+                    // 搜索与过滤工具栏
+                    <div style="padding: 12px 24px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; border-bottom: 1px solid #f0f0f0; background: #fafafa;">
+                        <div style="position: relative; flex: 1; min-width: 260px; max-width: 360px;">
+                            <span style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #909399; font-size: 14px;">"🔍"</span>
+                            <input 
+                                type="text" 
+                                placeholder="搜索模型名称或ID..." 
+                                prop:value=search_query
+                                on:input=move |ev| {
+                                    set_search_query.set(event_target_value(&ev));
+                                }
+                                style="width: 100%; padding: 8px 12px 8px 36px; border: 1px solid #dcdfe6; border-radius: 6px; font-size: 13px; outline: none; transition: all 0.2s; background: #fff; box-shadow: inset 0 1px 2px rgba(0,0,0,0.05);"
+                                class="search-input"
+                            />
+                        </div>
+                        
+                        <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                            <span style="font-size: 12px; color: #909399; font-weight: 600; margin-right: 4px;">"供应商过滤:"</span>
+                            {
+                                vec![
+                                    ("all", "全部"),
+                                    ("volcengine", "火山引擎"),
+                                    ("dashscope", "阿里百炼"),
+                                    ("openai", "OpenAI"),
+                                ]
+                                .into_iter()
+                                .map(|(key, label)| {
+                                    let is_active = move || provider_filter.get() == key;
+                                    view! {
+                                        <button 
+                                            on:click=move |_| {
+                                                set_provider_filter.set(key.to_string());
+                                            }
+                                            style=move || {
+                                                if is_active() {
+                                                    "padding: 6px 14px; font-size: 12px; font-weight: 600; border-radius: 6px; border: 1px solid #1890ff; background: #e6f7ff; color: #1890ff; cursor: pointer; transition: all 0.2s; box-shadow: 0 2px 4px rgba(24,144,255,0.1);"
+                                                } else {
+                                                    "padding: 6px 14px; font-size: 12px; font-weight: 500; border-radius: 6px; border: 1px solid #dcdfe6; background: #fff; color: #606266; cursor: pointer; transition: all 0.2s;"
+                                                }
+                                            }
+                                        >
+                                            {label}
+                                        </button>
+                                    }
+                                })
+                                .collect_view()
+                            }
+                        </div>
+                    </div>
+
+                    // 自定义样式以支持 hover 态与 focus 态
+                    <style>
+                        r#".search-input:focus {
+                            border-color: #1890ff !important;
+                            box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2) !important;
+                            background-color: #fff;
+                        }
+                        .data-table th {
+                            transition: all 0.2s ease;
+                        }
+                        .data-table th:hover {
+                            background-color: #f5f5f5 !important;
+                            color: #1890ff !important;
+                        }
+                        .search-input {
+                            font-family: inherit;
+                        }"#
+                    </style>
+
+                    <Transition fallback=move || view! { <div style="padding: 24px; color: #909399;">"加载中..."</div> }>
                         {move || metrics_res.get().map(|res| match res {
                             Ok(m) => {
+                                // 1. 关键字搜索与供应商过滤
+                                let mut filtered_models = m.models.clone();
+                                
+                                let query = search_query.get().trim().to_lowercase();
+                                if !query.is_empty() {
+                                    filtered_models.retain(|mdl| {
+                                        mdl.name.to_lowercase().contains(&query) || mdl.id.to_lowercase().contains(&query)
+                                    });
+                                }
+                                
+                                let p_filter = provider_filter.get();
+                                if p_filter != "all" {
+                                    filtered_models.retain(|mdl| mdl.provider == p_filter);
+                                }
+                                
+                                // 2. 根据选定字段与方向进行排序
+                                let s_field = sort_field.get();
+                                let s_desc = sort_desc.get();
+                                filtered_models.sort_by(|a, b| {
+                                    let ord = match s_field.as_str() {
+                                        "name" => a.name.cmp(&b.name),
+                                        "provider" => a.provider.cmp(&b.provider),
+                                        "daily_used" => a.daily_used.cmp(&b.daily_used),
+                                        "daily_quota" => a.daily_quota.cmp(&b.daily_quota),
+                                        "remaining_tokens" => {
+                                            let a_val = a.remaining_tokens.unwrap_or(0);
+                                            let b_val = b.remaining_tokens.unwrap_or(0);
+                                            a_val.cmp(&b_val)
+                                        },
+                                        "usage_pct" => a.usage_pct.partial_cmp(&b.usage_pct).unwrap_or(std::cmp::Ordering::Equal),
+                                        "daily_requests" => a.daily_requests.cmp(&b.daily_requests),
+                                        "current_rpm" => a.current_rpm.cmp(&b.current_rpm),
+                                        "estimated_cost" => a.estimated_cost.partial_cmp(&b.estimated_cost).unwrap_or(std::cmp::Ordering::Equal),
+                                        _ => a.name.cmp(&b.name),
+                                    };
+                                    if s_desc {
+                                        ord.reverse()
+                                    } else {
+                                        ord
+                                    }
+                                });
+
+                                // 辅助渲染排序指示符
+                                let sort_indicator = move |field: &str| {
+                                    if sort_field.get() == field {
+                                        if sort_desc.get() { " ▼" } else { " ▲" }
+                                    } else {
+                                        ""
+                                    }
+                                };
+
                                 view! {
                                     <table class="data-table">
                                         <thead>
                                             <tr>
-                                                <th>"模型"</th>
-                                                <th>"供应商"</th>
-                                                <th>"今日用量"</th>
-                                                <th>"配额"</th>
-                                                <th>"使用率"</th>
-                                                <th>"调用(RPD)"</th>
-                                                <th>"RPM"</th>
-                                                <th>"预估成本"</th>
+                                                <th 
+                                                    on:click=move |_| {
+                                                        if sort_field.get() == "name" {
+                                                            set_sort_desc.update(|d| *d = !*d);
+                                                        } else {
+                                                            set_sort_field.set("name".to_string());
+                                                            set_sort_desc.set(false);
+                                                        }
+                                                    }
+                                                    style="cursor: pointer; user-select: none;"
+                                                >
+                                                    "模型" {move || sort_indicator("name")}
+                                                </th>
+                                                <th 
+                                                    on:click=move |_| {
+                                                        if sort_field.get() == "provider" {
+                                                            set_sort_desc.update(|d| *d = !*d);
+                                                        } else {
+                                                            set_sort_field.set("provider".to_string());
+                                                            set_sort_desc.set(false);
+                                                        }
+                                                    }
+                                                    style="cursor: pointer; user-select: none;"
+                                                >
+                                                    "供应商" {move || sort_indicator("provider")}
+                                                </th>
+                                                <th 
+                                                    on:click=move |_| {
+                                                        if sort_field.get() == "daily_used" {
+                                                            set_sort_desc.update(|d| *d = !*d);
+                                                        } else {
+                                                            set_sort_field.set("daily_used".to_string());
+                                                            set_sort_desc.set(false);
+                                                        }
+                                                    }
+                                                    style="cursor: pointer; user-select: none;"
+                                                >
+                                                    "今日用量" {move || sort_indicator("daily_used")}
+                                                </th>
+                                                <th 
+                                                    on:click=move |_| {
+                                                        if sort_field.get() == "daily_quota" {
+                                                            set_sort_desc.update(|d| *d = !*d);
+                                                        } else {
+                                                            set_sort_field.set("daily_quota".to_string());
+                                                            set_sort_desc.set(false);
+                                                        }
+                                                    }
+                                                    style="cursor: pointer; user-select: none;"
+                                                >
+                                                    "本地配额" {move || sort_indicator("daily_quota")}
+                                                </th>
+                                                <th 
+                                                    on:click=move |_| {
+                                                        if sort_field.get() == "remaining_tokens" {
+                                                            set_sort_desc.update(|d| *d = !*d);
+                                                        } else {
+                                                            set_sort_field.set("remaining_tokens".to_string());
+                                                            set_sort_desc.set(false);
+                                                        }
+                                                    }
+                                                    style="cursor: pointer; user-select: none;"
+                                                >
+                                                    "云端余额" {move || sort_indicator("remaining_tokens")}
+                                                </th>
+                                                <th 
+                                                    on:click=move |_| {
+                                                        if sort_field.get() == "usage_pct" {
+                                                            set_sort_desc.update(|d| *d = !*d);
+                                                        } else {
+                                                            set_sort_field.set("usage_pct".to_string());
+                                                            set_sort_desc.set(false);
+                                                        }
+                                                    }
+                                                    style="cursor: pointer; user-select: none;"
+                                                >
+                                                    "使用率" {move || sort_indicator("usage_pct")}
+                                                </th>
+                                                <th 
+                                                    on:click=move |_| {
+                                                        if sort_field.get() == "daily_requests" {
+                                                            set_sort_desc.update(|d| *d = !*d);
+                                                        } else {
+                                                            set_sort_field.set("daily_requests".to_string());
+                                                            set_sort_desc.set(false);
+                                                        }
+                                                    }
+                                                    style="cursor: pointer; user-select: none;"
+                                                >
+                                                    "调用(RPD)" {move || sort_indicator("daily_requests")}
+                                                </th>
+                                                <th 
+                                                    on:click=move |_| {
+                                                        if sort_field.get() == "current_rpm" {
+                                                            set_sort_desc.update(|d| *d = !*d);
+                                                        } else {
+                                                            set_sort_field.set("current_rpm".to_string());
+                                                            set_sort_desc.set(false);
+                                                        }
+                                                    }
+                                                    style="cursor: pointer; user-select: none;"
+                                                >
+                                                    "RPM" {move || sort_indicator("current_rpm")}
+                                                </th>
+                                                <th 
+                                                    on:click=move |_| {
+                                                        if sort_field.get() == "estimated_cost" {
+                                                            set_sort_desc.update(|d| *d = !*d);
+                                                        } else {
+                                                            set_sort_field.set("estimated_cost".to_string());
+                                                            set_sort_desc.set(false);
+                                                        }
+                                                    }
+                                                    style="cursor: pointer; user-select: none;"
+                                                >
+                                                    "预估成本" {move || sort_indicator("estimated_cost")}
+                                                </th>
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {m.models.into_iter().map(|mdl| {
+                                            {filtered_models.into_iter().map(|mdl| {
                                                 let pct = mdl.usage_pct;
                                                 let bar_color = if pct > 80.0 { "#f5222d" } else if pct > 50.0 { "#faad14" } else { "#52c41a" };
                                                 let rpm_pct = if mdl.rpm_limit > 0 { mdl.current_rpm as f64 / mdl.rpm_limit as f64 * 100.0 } else { 0.0 };
                                                 let rpm_color = if rpm_pct > 80.0 { "#f5222d" } else if rpm_pct > 50.0 { "#faad14" } else { "#52c41a" };
                                                 let rpd_pct = if mdl.rpd_limit > 0 { mdl.daily_requests as f64 / mdl.rpd_limit as f64 * 100.0 } else { 0.0 };
                                                 let rpd_color = if rpd_pct > 80.0 { "#f5222d" } else { "#606266" };
+                                                let remaining_display = match mdl.remaining_tokens {
+                                                    Some(t) => format_tokens(t),
+                                                    None => "-".to_string()
+                                                };
+                                                let provider_display = match mdl.provider.as_str() {
+                                                    "volcengine" => "火山引擎".to_string(),
+                                                    "dashscope" => "阿里百炼".to_string(),
+                                                    "openai" => "OpenAI".to_string(),
+                                                    other => other.to_string()
+                                                };
                                                 view! {
                                                     <tr>
                                                         <td style="font-weight: 600;">{mdl.name.clone()}</td>
-                                                        <td><span class="status-badge status-init">{mdl.provider.clone()}</span></td>
+                                                        <td><span class="status-badge status-init">{provider_display}</span></td>
                                                         <td>{format_tokens(mdl.daily_used)}</td>
                                                         <td style="color: #909399;">{format_tokens(mdl.daily_quota)}</td>
+                                                        <td style="color: #1890ff; font-weight: 500;">{remaining_display}</td>
                                                         <td>
                                                             <div style="display: flex; align-items: center; gap: 8px;">
-                                                                <div style="flex: 1; height: 8px; background: #f0f0f0; border-radius: 4px; overflow: hidden;">
+                                                                 <div style="flex: 1; height: 8px; background: #f0f0f0; border-radius: 4px; overflow: hidden;">
                                                                     <div style={format!("width: {}%; height: 100%; background: {}; border-radius: 4px; transition: width 0.6s ease;", pct.min(100.0), bar_color)}></div>
-                                                                </div>
-                                                                <span style="font-size: 12px; font-weight: 600; min-width: 40px;">{format!("{:.1}%", pct)}</span>
+                                                                 </div>
+                                                                 <span style="font-size: 12px; font-weight: 600; min-width: 40px;">{format!("{:.1}%", pct)}</span>
                                                             </div>
                                                         </td>
                                                         // 今日调用 RPD
                                                         <td><span style={format!("font-size: 12px; font-weight: 600; color: {};", rpd_color)}>{format!("{}/{}", mdl.daily_requests, mdl.rpd_limit)}</span></td>
                                                         // 当前 RPM 指示灯
                                                         <td>
-                                                            <div style="display: flex; align-items: center; gap: 6px;">
-                                                                <div style={format!("width: 8px; height: 8px; border-radius: 50%; background: {}; box-shadow: 0 0 4px {};", rpm_color, rpm_color)}></div>
-                                                                <span style="font-size: 12px;">{format!("{}/{}", mdl.current_rpm, mdl.rpm_limit)}</span>
-                                                            </div>
+                                                             <div style="display: flex; align-items: center; gap: 6px;">
+                                                                 <div style={format!("width: 8px; height: 8px; border-radius: 50%; background: {}; box-shadow: 0 0 4px {};", rpm_color, rpm_color)}></div>
+                                                                 <span style="font-size: 12px;">{format!("{}/{}", mdl.current_rpm, mdl.rpm_limit)}</span>
+                                                             </div>
                                                         </td>
                                                         <td style="color: #faad14; font-weight: 500;">{format!("¥{:.4}", mdl.estimated_cost)}</td>
                                                     </tr>
@@ -168,17 +428,24 @@ pub fn DashboardPage() -> impl IntoView {
                             },
                             Err(_) => view! { <div style="padding: 24px; color: #f5222d;">"加载失败"</div> }.into_view()
                         })}
-                    </Suspense>
+                    </Transition>
                 </div>
+
 
                 // ---- 右侧：推演轨迹面板 ----
                 <div class="card" style="padding: 0;">
                     <div style="padding: 16px 24px; border-bottom: 1px solid #f0f0f0; font-weight: 600; font-size: 15px;">
                         "最近推演轨迹"
                     </div>
-                    <Suspense fallback=move || view! { <div style="padding: 24px; color: #909399;">"等待推演数据..."</div> }>
+                    <Transition fallback=move || view! { <div style="padding: 24px; color: #909399;">"等待推演数据..."</div> }>
                         {move || trace_res.get().map(|res| match res {
                             Ok(t) => {
+                                if let Some(status) = &t.status {
+                                    if status == "deprecated" {
+                                        let msg = t.message.clone().unwrap_or_else(|| "轨迹已迁移至 Phoenix OpenTelemetry，请在控制台查看".to_string());
+                                        return view! { <div style="padding: 24px; color: #909399; text-align: center; font-style: italic;">{msg}</div> }.into_view();
+                                    }
+                                }
                                 if t.total_nodes == 0 {
                                     return view! { <div style="padding: 24px; color: #909399; text-align: center;">"暂无推演记录，请先发起一次稽核查询"</div> }.into_view();
                                 }
@@ -227,7 +494,7 @@ pub fn DashboardPage() -> impl IntoView {
                             },
                             Err(_) => view! { <div style="padding: 24px; color: #f5222d;">"轨迹加载失败"</div> }.into_view()
                         })}
-                    </Suspense>
+                    </Transition>
                 </div>
             </div>
         </div>

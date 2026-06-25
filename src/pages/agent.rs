@@ -2,6 +2,18 @@ use leptos::*;
 use std::collections::VecDeque;
 use pulldown_cmark::{Parser, Options, html};
 
+fn render_markdown_basic(text: &str) -> String {
+    let mut options = Options::empty();
+    options.insert(Options::ENABLE_TABLES);
+    options.insert(Options::ENABLE_FOOTNOTES);
+    options.insert(Options::ENABLE_STRIKETHROUGH);
+    options.insert(Options::ENABLE_TASKLISTS);
+    let parser = Parser::new_ext(text, options);
+    let mut html_output = String::new();
+    html::push_html(&mut html_output, parser);
+    html_output
+}
+
 fn render_markdown(text: &str) -> String {
     let mut options = Options::empty();
     options.insert(Options::ENABLE_TABLES);
@@ -11,6 +23,47 @@ fn render_markdown(text: &str) -> String {
     
     // [V15.5] 视觉强固：预清理所有非渲染类系统标签
     let mut processed = text.to_string();
+
+    // [V4.9.8] 流式容器粘包自愈处理
+    while let Some(start) = processed.find(":::thought") {
+        let after_start = start + ":::thought".len();
+        if let Some(end) = processed[after_start..].find(":::") {
+            let actual_end = after_start + end;
+            let inner = &processed[after_start..actual_end];
+            let inner_parsed = render_markdown_basic(inner);
+            let replacement = format!("<details class=\"thought-tray\" style=\"margin: 12px 0; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.02);\"><summary style=\"padding: 10px 16px; background: #f1f5f9; font-weight: 600; font-size: 13px; color: #475569; cursor: pointer; user-select: none; border-bottom: 1px solid #e2e8f0; list-style: none; display: flex; align-items: center;\">🧠 引擎推演轨迹 (点击展开)</summary><div class=\"thought-content\" style=\"padding: 16px; font-size: 13px; color: #334155; line-height: 1.6;\">{}</div></details>", inner_parsed);
+            let mut new_processed = processed[..start].to_string();
+            new_processed.push_str(&replacement);
+            new_processed.push_str(&processed[actual_end + 3..]);
+            processed = new_processed;
+        } else {
+            let inner = &processed[after_start..];
+            let inner_parsed = render_markdown_basic(inner);
+            let replacement = format!("<details class=\"thought-tray\" open style=\"margin: 12px 0; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(56,189,248,0.2);\"><summary style=\"padding: 10px 16px; background: #e0f2fe; font-weight: 600; font-size: 13px; color: #0284c7; cursor: pointer; user-select: none; border-bottom: 1px solid #bae6fd; list-style: none;\">🔄 引擎高速推演中...</summary><div class=\"thought-content\" style=\"padding: 16px; font-size: 13px; color: #334155; line-height: 1.6;\">{}<span class=\"typing-dot\" style=\"background:#0284c7;display:inline-block;width:6px;height:6px;border-radius:50%;margin-left:4px;animation:blink 1s infinite;\"></span></div></details>", inner_parsed);
+            let mut new_processed = processed[..start].to_string();
+            new_processed.push_str(&replacement);
+            processed = new_processed;
+        }
+    }
+
+    while let Some(start) = processed.find(":::sql_trace") {
+        let after_start = start + ":::sql_trace".len();
+        if let Some(end) = processed[after_start..].find(":::") {
+            let actual_end = after_start + end;
+            let inner = &processed[after_start..actual_end];
+            let replacement = format!("<div class=\"sql-evidence-box\" style=\"margin: 16px 0; background: #1e293b; border-radius: 8px; overflow: hidden; border: 1px solid #334155; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);\"><div class=\"sql-header\" style=\"padding: 8px 16px; background: #0f172a; color: #94a3b8; font-size: 12px; font-weight: 600; font-family: monospace; border-bottom: 1px solid #334155; display: flex; justify-content: space-between;\"><span>🛡️ 物理取证执行记录</span></div><pre style=\"margin: 0; padding: 16px; overflow-x: auto;\"><code class=\"language-sql\" style=\"color: #e2e8f0; font-family: Consolas, Monaco, monospace; font-size: 13px; line-height: 1.5;\">{}</code></pre></div>", inner.replace("<", "&lt;").replace(">", "&gt;"));
+            let mut new_processed = processed[..start].to_string();
+            new_processed.push_str(&replacement);
+            new_processed.push_str(&processed[actual_end + 3..]);
+            processed = new_processed;
+        } else {
+            let inner = &processed[after_start..];
+            let replacement = format!("<div class=\"sql-evidence-box\" style=\"margin: 16px 0; background: #1e293b; border-radius: 8px; overflow: hidden; border: 1px solid #38bdf8; box-shadow: 0 0 12px rgba(56, 189, 248, 0.3);\"><div class=\"sql-header\" style=\"padding: 8px 16px; background: #0f172a; color: #38bdf8; font-size: 12px; font-weight: 600; font-family: monospace; border-bottom: 1px solid #334155;\"><span>⚡ 物理取证执行中...</span></div><pre style=\"margin: 0; padding: 16px; overflow-x: auto;\"><code class=\"language-sql\" style=\"color: #e2e8f0; font-family: Consolas, Monaco, monospace; font-size: 13px; line-height: 1.5;\">{}<span class=\"typing-dot\" style=\"background:#38bdf8;display:inline-block;width:6px;height:6px;border-radius:50%;margin-left:4px;animation:blink 1s infinite;\"></span></code></pre></div>", inner.replace("<", "&lt;").replace(">", "&gt;"));
+            let mut new_processed = processed[..start].to_string();
+            new_processed.push_str(&replacement);
+            processed = new_processed;
+        }
+    }
     
     // 移除所有 [[[...]]] 标签 (除了前端渲染协议要求的)
     let protocol_tags = ["AUDIT_REPORT_V2", "END_REPORT"];
@@ -127,17 +180,8 @@ pub fn AgentPage() -> impl IntoView {
     let (disable_security_mask, set_disable_security_mask) = use_context::<(ReadSignal<bool>, WriteSignal<bool>)>()
         .expect("Security mask context must be provided");
 
-    // 全局效果：当关闭安全屏蔽时，给 body 添加特殊类
-    create_effect(move |_| {
-        let is_disabled = disable_security_mask.get();
-        if let Some(body) = document().body() {
-            if is_disabled {
-                let _ = body.class_list().add_1("no-security-mask");
-            } else {
-                let _ = body.class_list().remove_1("no-security-mask");
-            }
-        }
-    });
+    // 注意：body 的 no-security-mask 类切换已移至 App 组件（V182.0）
+    // 此处仅消费信号，不再重复操作 body class
 
     let session_id_full = crate::api::client::get_or_create_session_id();
     let session_display = if session_id_full.len() > 8 {
@@ -277,6 +321,9 @@ pub fn AgentPage() -> impl IntoView {
             match crate::api::client::post_chat_stream(&msg_static, model_id_snapshot).await {
                 Ok(mut stream) => {
                     while let Some(chunk_result) = stream.next().await {
+                        if let Err(e) = &chunk_result {
+                            ai_sig.update(|s| s.push_str(&format!("\n\n> [!CAUTION]\n> **网络通信中断**: {}", e)));
+                        }
                         if let Ok(mut chunk) = chunk_result {
                             // --- [V15.5 协议拦截器增强：支持物理跨包缓存] ---
                             let mut current_packet_buffer = String::new();
@@ -398,7 +445,7 @@ pub fn AgentPage() -> impl IntoView {
     };
 
     view! {
-        <div class="page-container" style="background: #f0f2f5; padding: 24px;">
+        <div class="page-container" style="background: #f0f2f5; padding: 24px; height: 100%; display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden;">
             <header class="page-header" style="background: transparent; border: none; padding: 0 0 24px 0; display: flex; justify-content: space-between; align-items: center;">
                 <h2 style="font-size: 24px; font-weight: 700; color: #1a1a1a; display: flex; align-items: center; gap: 16px;">
                     "智能稽核助手"
@@ -500,7 +547,7 @@ pub fn AgentPage() -> impl IntoView {
                 </div>
             </header>
 
-            <div class="agent-container">
+            <div class="agent-container" style="flex: 1; min-height: 0; height: auto;">
                 <div class="agent-main">
                     <div class="chat-history" id="chat-scroller" node_ref=chat_history_ref>
                         <For
