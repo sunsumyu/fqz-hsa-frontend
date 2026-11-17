@@ -21,6 +21,9 @@ pub fn Sidebar() -> impl IntoView {
                     <A href="/agent" class="menu-item" active_class="active">
                         <i class="el-icon-cpu"></i> "智能稽核助手"
                     </A>
+                    <A href="/legal" class="menu-item" active_class="active">
+                        <i class="el-icon-s-check"></i> "⚖️ 法律辩法智能体"
+                    </A>
                     <A href="/palace" class="menu-item" active_class="active">
                         <i class="el-icon-location"></i> "记忆宫殿 (3D)"
                     </A>

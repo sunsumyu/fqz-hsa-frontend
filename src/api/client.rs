@@ -4,85 +4,38 @@ use serde_json::json;
 
 pub const BASE_URL: &str = "";
 
+// 使用新的错误类型
+use crate::api::error::{ApiError, ApiResult};
+use crate::api::storage as storage_api;
+
+/// 向后兼容：将 ApiResult<T> 转换为 Result<T, String> 以兼容旧代码
+/// 这一步可选：随着时间推移可逐步迁移调用方使用 ApiError
+/// 为简化迁移，暂时保留 Result<T, String> 签名，内部错误自动转回 String
+fn legacy_error(e: ApiError) -> String {
+    e.to_string()
+}
+
 pub async fn post<T, R>(url: &str, body: &T) -> Result<R, String>
 where
     T: Serialize,
     R: for<'de> Deserialize<'de>,
 {
-    let full_url = format!("{}{}", BASE_URL, url);
-    let storage = web_sys::window().unwrap().local_storage().unwrap().unwrap();
-    let tenant_id = storage.get_item("hsa_tenant_id").unwrap().unwrap_or_else(|| "default".to_string());
-
-    let response = Request::post(&full_url)
-        .header("X-Tenant-Id", &tenant_id)
-        .json(body)
-        .map_err(|e| e.to_string())?
-        .send()
-        .await
-        .map_err(|e| e.to_string())?;
-
-    if !response.ok() {
-        return Err(format!("Request failed with status: {}", response.status()));
-    }
-
-    response.json::<R>().await.map_err(|e| e.to_string())
+    post_internal::<T, R>(url, body).await.map_err(legacy_error)
 }
 
 pub async fn get<R>(url: &str) -> Result<R, String>
 where
     R: for<'de> Deserialize<'de>,
 {
-    let full_url = format!("{}{}", BASE_URL, url);
-    let tenant_id = get_current_tenant_id();
-    let response = Request::get(&full_url)
-        .header("X-Tenant-Id", &tenant_id)
-        .send()
-        .await
-        .map_err(|e| e.to_string())?;
-
-    if !response.ok() {
-        return Err(format!("Request failed with status: {}", response.status()));
-    }
-
-    response.json::<R>().await.map_err(|e| e.to_string())
+    get_internal::<R>(url).await.map_err(legacy_error)
 }
 
 pub async fn post_chat(message: &str) -> Result<String, String> {
-    let full_url = format!("{}/agent/chat", BASE_URL);
-    let tenant_id = get_current_tenant_id();
-    let response = Request::post(&full_url)
-        .header("Content-Type", "text/plain")
-        .header("X-Tenant-Id", &tenant_id)
-        .body(message)
-        .map_err(|e| e.to_string())?
-        .send()
-        .await
-        .map_err(|e| e.to_string())?;
-
-    if !response.ok() {
-        return Err(format!("Chat failed with status: {}", response.status()));
-    }
-
-    response.text().await.map_err(|e| e.to_string())
+    post_chat_internal(message).await.map_err(legacy_error)
 }
 
 pub async fn get_history() -> Result<Vec<ChatMessage>, String> {
-    let session_id = get_or_create_session_id();
-    let tenant_id = get_current_tenant_id();
-    let full_url = format!("{}/agent/history", BASE_URL);
-
-    let response = Request::get(&full_url)
-        .header("X-Session-Id", &session_id)
-        .header("X-Tenant-Id", &tenant_id)
-        .send()
-        .await
-        .map_err(|e| e.to_string())?;
-
-    if !response.ok() {
-        return Err(format!("History fetch failed: {}", response.status()));
-    }
-
-    response.json::<Vec<ChatMessage>>().await.map_err(|e| e.to_string())
+    get_history_internal().await.map_err(legacy_error)
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -92,30 +45,108 @@ pub struct ChatMessage {
 }
 
 pub fn get_or_create_session_id() -> String {
-    let storage = web_sys::window().unwrap().local_storage().unwrap().unwrap();
-    match storage.get_item("hsa_session_id").unwrap() {
-        Some(id) => id,
-        None => {
-            let now = js_sys::Date::now().to_string();
-            let new_id = format!("S-{}-{}", now, uuid::Uuid::new_v4().to_string());
-            storage.set_item("hsa_session_id", &new_id).unwrap();
-            new_id
-        }
-    }
+    storage_api::get_or_create_session_id()
 }
 
 /// [NEW] 强制重置会话 ID，实现"新对话"功能
 pub fn reset_session_id() -> String {
-    let storage = web_sys::window().unwrap().local_storage().unwrap().unwrap();
-    let now = js_sys::Date::now().to_string();
-    let new_id = format!("S-{}-{}", now, uuid::Uuid::new_v4().to_string());
-    storage.set_item("hsa_session_id", &new_id).unwrap();
-    new_id
+    storage_api::reset_session_id()
 }
 
 pub fn get_current_tenant_id() -> String {
-    let storage = web_sys::window().unwrap().local_storage().unwrap().unwrap();
-    storage.get_item("hsa_tenant_id").unwrap().unwrap_or_else(|| "default".to_string())
+    storage_api::get_tenant_id()
+}
+
+// ==================== 内部实现（返回 ApiResult） ====================
+// 这些函数使用新的 ApiError 类型，提供更精细的错误分类
+// 通过上面的公开 API（返回 Result<_, String>）向后兼容
+
+async fn post_internal<T, R>(url: &str, body: &T) -> ApiResult<R>
+where
+    T: Serialize,
+    R: for<'de> Deserialize<'de>,
+{
+    let full_url = format!("{}{}", BASE_URL, url);
+    let tenant_id = storage_api::get_tenant_id();
+
+    let response = Request::post(&full_url)
+        .header("X-Tenant-Id", &tenant_id)
+        .json(body)
+        .map_err(ApiError::from)?
+        .send()
+        .await
+        .map_err(ApiError::from)?;
+
+    if !response.ok() {
+        return Err(ApiError::Http(
+            response.status(),
+            format!("POST {} 失败", url),
+        ));
+    }
+
+    response.json::<R>().await.map_err(ApiError::from)
+}
+
+async fn get_internal<R>(url: &str) -> ApiResult<R>
+where
+    R: for<'de> Deserialize<'de>,
+{
+    let full_url = format!("{}{}", BASE_URL, url);
+    let tenant_id = storage_api::get_tenant_id();
+
+    let response = Request::get(&full_url)
+        .header("X-Tenant-Id", &tenant_id)
+        .send()
+        .await
+        .map_err(ApiError::from)?;
+
+    if !response.ok() {
+        return Err(ApiError::Http(
+            response.status(),
+            format!("GET {} 失败", url),
+        ));
+    }
+
+    response.json::<R>().await.map_err(ApiError::from)
+}
+
+async fn post_chat_internal(message: &str) -> ApiResult<String> {
+    let full_url = format!("{}/agent/chat", BASE_URL);
+    let tenant_id = storage_api::get_tenant_id();
+
+    let response = Request::post(&full_url)
+        .header("Content-Type", "text/plain")
+        .header("X-Tenant-Id", &tenant_id)
+        .body(message)
+        .map_err(ApiError::from)?
+        .send()
+        .await
+        .map_err(ApiError::from)?;
+
+    if !response.ok() {
+        return Err(ApiError::Http(response.status(), "Chat 请求失败".into()));
+    }
+
+    response.text().await.map_err(ApiError::from)
+}
+
+async fn get_history_internal() -> ApiResult<Vec<ChatMessage>> {
+    let session_id = storage_api::get_or_create_session_id();
+    let tenant_id = storage_api::get_tenant_id();
+    let full_url = format!("{}/agent/history", BASE_URL);
+
+    let response = Request::get(&full_url)
+        .header("X-Session-Id", &session_id)
+        .header("X-Tenant-Id", &tenant_id)
+        .send()
+        .await
+        .map_err(ApiError::from)?;
+
+    if !response.ok() {
+        return Err(ApiError::Http(response.status(), "History 拉取失败".into()));
+    }
+
+    response.json::<Vec<ChatMessage>>().await.map_err(ApiError::from)
 }
 
 use wasm_streams::ReadableStream;
@@ -138,10 +169,13 @@ pub struct ModelInfo {
 }
 
 pub async fn get_models() -> Result<Vec<ModelInfo>, String> {
-    get("/agent/models").await
+    get_internal("/agent/models").await.map_err(legacy_error)
 }
 
-pub async fn post_chat_stream(message: &str, model_id: Option<String>) -> Result<impl futures::Stream<Item = Result<String, String>>, String> {
+pub async fn post_chat_stream(
+    message: &str,
+    model_id: Option<String>,
+) -> Result<impl futures::Stream<Item = Result<String, String>>, String> {
     let full_url = format!("{}/agent/chat", BASE_URL);
 
     // 构造 JSON 报文以支持参数扩展
@@ -150,8 +184,8 @@ pub async fn post_chat_stream(message: &str, model_id: Option<String>) -> Result
         "modelId": model_id
     });
 
-    let session_id = get_or_create_session_id();
-    let tenant_id = get_current_tenant_id();
+    let session_id = storage_api::get_or_create_session_id();
+    let tenant_id = storage_api::get_tenant_id();
     web_sys::console::log_1(&format!(">>> [DEBUG] API 调用开始，当前 Session ID: {}, Tenant ID: {}", session_id, tenant_id).into());
 
     let response = Request::post(&full_url)
@@ -159,16 +193,18 @@ pub async fn post_chat_stream(message: &str, model_id: Option<String>) -> Result
         .header("X-Session-Id", &session_id)
         .header("X-Tenant-Id", &tenant_id)
         .json(&body_json)
-        .map_err(|e| e.to_string())?
+        .map_err(|e| legacy_error(ApiError::from(e)))?
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| legacy_error(ApiError::from(e)))?;
 
     if !response.ok() {
-        return Err(format!("Chat failed with status: {}", response.status()));
+        return Err(legacy_error(ApiError::Http(response.status(), "Chat failed".into())));
     }
 
-    let body = response.body().ok_or_else(|| "No body in response".to_string())?;
+    let body = response
+        .body()
+        .ok_or_else(|| legacy_error(ApiError::Other("No body in response".into())))?;
     let stream = ReadableStream::from_raw(body.unchecked_into())
         .into_stream()
         .map(|result| {
@@ -178,16 +214,55 @@ pub async fn post_chat_stream(message: &str, model_id: Option<String>) -> Result
                     let vec = uint8_array.to_vec();
                     String::from_utf8_lossy(&vec).into_owned()
                 })
-                .map_err(|e| format!("{:?}", e))
+                .map_err(|e| legacy_error(ApiError::Other(format!("{:?}", e))))
         });
 
+    Ok(stream)
+}
+
+/// [Legal Agent] 指定会话 ID 的流式对话（法律辩法页面使用独立会话，避免与稽核助手历史混淆）
+pub async fn post_chat_stream_with_session(
+    message: &str,
+    model_id: Option<String>,
+    session_id: &str,
+) -> Result<impl futures::Stream<Item = Result<String, String>>, String> {
+    let full_url = format!("{}/agent/chat", BASE_URL);
+    let body_json = json!({ "input": message, "modelId": model_id });
+    let tenant_id = storage_api::get_tenant_id();
+
+    let response = Request::post(&full_url)
+        .header("Content-Type", "application/json")
+        .header("X-Session-Id", session_id)
+        .header("X-Tenant-Id", &tenant_id)
+        .json(&body_json)
+        .map_err(|e| legacy_error(ApiError::from(e)))?
+        .send()
+        .await
+        .map_err(|e| legacy_error(ApiError::from(e)))?;
+
+    if !response.ok() {
+        return Err(legacy_error(ApiError::Http(response.status(), "Legal chat failed".into())));
+    }
+
+    let body = response
+        .body()
+        .ok_or_else(|| legacy_error(ApiError::Other("No body in response".into())))?;
+    let stream = ReadableStream::from_raw(body.unchecked_into())
+        .into_stream()
+        .map(|result| {
+            result
+                .map(|js_val| String::from_utf8_lossy(&Uint8Array::new(&js_val).to_vec()).into_owned())
+                .map_err(|e| legacy_error(ApiError::Other(format!("{:?}", e))))
+        });
     Ok(stream)
 }
 
 pub async fn update_state(findings: &str) -> Result<(), String> {
     let body = json!({ "findings": [findings] });
 
-    let _: serde_json::Value = post("/agent/update_state", &body).await?;
+    let _: serde_json::Value = post_internal::<_, serde_json::Value>("/agent/update_state", &body)
+        .await
+        .map_err(legacy_error)?;
     web_sys::console::log_1(&"State update successful".into());
     Ok(())
 }
@@ -198,8 +273,13 @@ pub async fn fork_session(source: &str, target: &str) -> Result<String, String> 
         "targetSessionId": target
     });
 
-    let res: serde_json::Value = post("/agent/fork", &body).await?;
-    Ok(res["targetSession"].as_str().unwrap_or(target).to_string())
+    let res: serde_json::Value = post_internal("/agent/fork", &body)
+        .await
+        .map_err(legacy_error)?;
+    Ok(res["targetSession"]
+        .as_str()
+        .unwrap_or(target)
+        .to_string())
 }
 
 // [V4.8.0] 可视化工具链 API
@@ -601,4 +681,40 @@ pub struct PromptCompareResponse {
 
 pub async fn compare_prompts(prompt_id: &str, version_a: &str, version_b: &str) -> Result<PromptCompareResponse, String> {
     get(&format!("/api/prompts/compare?prompt_id={}&version_a={}&version_b={}", prompt_id, version_a, version_b)).await
+}
+
+// ==================== 稽查初核与处罚任务 API Gateway ====================
+
+use crate::api::models::{InspectionTask, InspectionTasksReq, InspPrecheckReq, PageResult, PageVO, ViewInspTaskDTO, WrapperResponse};
+
+/// 获取线索初核任务分页列表
+pub async fn get_inspection_tasks_page(
+    req: &PageVO<InspectionTasksReq>,
+) -> Result<PageResult<InspectionTask>, String> {
+    let resp: WrapperResponse<PageResult<InspectionTask>> = post("/insp/tasks/page", req).await?;
+    resp.data.ok_or_else(|| "响应数据为空".to_string())
+}
+
+/// 提交初审预检结果
+pub async fn submit_task_precheck(
+    req: &InspPrecheckReq,
+) -> Result<bool, String> {
+    let resp: WrapperResponse<bool> = post("/insp/tasks/precheck", req).await?;
+    Ok(resp.data.unwrap_or(false))
+}
+
+/// 获取行政处罚阶段任务分页列表
+pub async fn get_punish_tasks_page(
+    req: &PageVO<InspectionTasksReq>,
+) -> Result<PageResult<InspectionTask>, String> {
+    let resp: WrapperResponse<PageResult<InspectionTask>> = post("/taskpunish/page", req).await?;
+    resp.data.ok_or_else(|| "响应数据为空".to_string())
+}
+
+/// 获取台账任务视图分页列表
+pub async fn get_ledger_tasks_page(
+    req: &PageVO<InspectionTasksReq>,
+) -> Result<PageResult<ViewInspTaskDTO>, String> {
+    let resp: WrapperResponse<PageResult<ViewInspTaskDTO>> = post("/taskpunish/page", req).await?;
+    resp.data.ok_or_else(|| "响应数据为空".to_string())
 }
