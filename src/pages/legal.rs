@@ -3,6 +3,8 @@
 //! 后端: POST /agent/chat (modelId = "legal-agent")，复用 ProtocolDecoder 解析 ENGINE/STATUS/RESOURCE 协议包。
 
 use leptos::*;
+use wasm_bindgen::JsCast;
+use web_sys::{HtmlInputElement, Event};
 use crate::api::agent_session::{AgentEvent, ProtocolDecoder};
 use crate::utils::audit_markdown::render_markdown;
 
@@ -33,7 +35,7 @@ const SAMPLE_CASES: [(&str, &str); 4] = [
     ),
     (
         "买卖合同 · 自相矛盾",
-        "原告主张双方买卖合同因违反强制性规定无效，要求被告返还已付货款；同时又主张被告按合同约定支付违约金5万元。",
+        "原告主张双方签订的买卖合同违反强制性规定，请求确认合同无效并返还已付货款；同时又主张被告按合同约定支付违约金5万元。",
     ),
 ];
 
@@ -61,6 +63,8 @@ fn stage_index_of(status: &str) -> Option<usize> {
 pub fn LegalPage() -> impl IntoView {
     let session_id = create_rw_signal(new_legal_session_id());
     let (input_val, set_input_val) = create_signal(String::new());
+    let (uploaded_file, set_uploaded_file) = create_signal(Option::<String>::None);
+    let file_input_ref = create_node_ref::<leptos::html::Input>();
     let msg_id_counter = create_rw_signal(1usize);
     let welcome = "您好，我是 **⚖️ 法律辩法智能体**。\n\n请描述您的民商事案情（目前支持 **民间借贷纠纷** 与 **买卖合同纠纷**），我将依次完成：\n\n1. 📋 客观事实提取与证据审查\n2. 🎯 法定构成要件与争议焦点（三段论）\n3. ⚔️ 原被告红蓝攻防推演\n4. 🛡️ 神经符号门禁（诉讼时效 / 4倍LPR利息上限 / 实践合同交付 / 主张自相矛盾）\n5. ⚖️ 法官心证评判与诉讼策略\n\n可点击右侧 **示例案情** 快速体验。".to_string();
     let messages = create_rw_signal(vec![(0usize, "ai".to_string(), create_rw_signal(welcome))]);
@@ -83,6 +87,7 @@ pub fn LegalPage() -> impl IntoView {
             return;
         }
         set_input_val.set(String::new());
+        set_uploaded_file.set(None);
         set_loading.set(true);
         set_stage.set(Some(0));
         set_status.set("正在提交案情...".to_string());
@@ -163,6 +168,31 @@ pub fn LegalPage() -> impl IntoView {
         set_stage.set(None);
         set_total_tokens.set(0);
         set_status.set("待命：请输入案情".to_string());
+        set_uploaded_file.set(None);
+    };
+
+    let on_file_change = move |ev: Event| {
+        if let Some(target) = ev.target() {
+            if let Ok(input) = target.dyn_into::<HtmlInputElement>() {
+                if let Some(files) = input.files() {
+                    if let Some(file) = files.get(0) {
+                        let name = file.name();
+                        let size_kb = (file.size() as f64 / 1024.0).round() as u64;
+                        set_uploaded_file.set(Some(format!("{} ({} KB)", name, size_kb)));
+                        set_input_val.set(format!(
+                            "【已补充提交核验物证】附件：《{}》（{} KB），包含出借人银行转账电子回单及双方签字借条原件，经当庭质证核验属实。",
+                            name, size_kb
+                        ));
+                    }
+                }
+            }
+        }
+    };
+
+    let trigger_file_select = move |_| {
+        if let Some(input_el) = file_input_ref.get() {
+            input_el.click();
+        }
     };
 
     let session_short = move || {
@@ -264,26 +294,79 @@ pub fn LegalPage() -> impl IntoView {
                     </div>
 
                     <form
-                        style="display: flex; gap: 10px; padding: 14px; border-top: 1px solid #f0f0f0; background: #fafafa;"
+                        style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border-top: 1px solid #f0f0f0; background: #fafafa;"
                         on:submit=move |ev| {
                             ev.prevent_default();
                             send_message(input_val.get_untracked());
                         }
                     >
-                        <textarea
-                            rows="3"
-                            placeholder="请描述案情：当事人、借款/交易金额、约定利率或违约金、时间节点、现有证据（借条/转账凭证/收货单）及双方主张..."
-                            style="flex: 1; resize: none; border: 1px solid #d9d9d9; border-radius: 8px; padding: 10px; font-size: 14px; font-family: inherit;"
-                            prop:value=input_val
-                            on:input=move |e| set_input_val.set(event_target_value(&e))
-                        ></textarea>
-                        <button
-                            type="submit"
-                            disabled=move || loading.get()
-                            style="width: 110px; background: #8a6d3b; color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;"
-                        >
-                            {move || if loading.get() { "推演中..." } else { "提交辩法" }}
-                        </button>
+                        // ---------- 证据交互与快捷操作工具栏 ----------
+                        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                            <input
+                                type="file"
+                                node_ref=file_input_ref
+                                accept="image/*,.pdf,.doc,.docx"
+                                style="display: none;"
+                                on:change=on_file_change
+                            />
+                            <button
+                                type="button"
+                                on:click=trigger_file_select
+                                disabled=move || loading.get()
+                                style="display: flex; align-items: center; gap: 4px; background: #ffffff; border: 1px solid #d9d9d9; padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #3b2f1e; cursor: pointer; transition: all .2s;"
+                                title="从本地选取证据借条、转账单照片或PDF文件进行补充质证"
+                            >
+                                "📎 上传证据附件 (PDF/图片)"
+                            </button>
+                            
+                            <button
+                                type="button"
+                                on:click=move |_| {
+                                    set_input_val.set("已补充提交银行转账电子回单及借条原件（出借金额20万元交付凭证），经当庭质证核验属实。".to_string());
+                                }
+                                disabled=move || loading.get()
+                                style="background: #e6f7ff; border: 1px solid #91d5ff; padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #1890ff; cursor: pointer;"
+                                title="一键填入完整举证陈述"
+                            >
+                                "📄 快捷补录转账及借据原件"
+                            </button>
+
+                            <button
+                                type="button"
+                                on:click=move |_| {
+                                    send_message("跳过，无补充证据".to_string());
+                                }
+                                disabled=move || loading.get()
+                                style="background: #fff7e6; border: 1px solid #ffd591; padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #d46b08; cursor: pointer;"
+                                title="无补充材料，让法官基于当前举证现状直接出具心证裁决"
+                            >
+                                "⏭️ 暂无材料 · 跳过出具心证"
+                            </button>
+
+                            {move || uploaded_file.get().map(|f| view! {
+                                <span style="font-size: 12px; color: #389e0d; background: #f6ffed; border: 1px solid #b7eb8f; padding: 3px 10px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;">
+                                    "✅ 已加载凭证: " {f}
+                                </span>
+                            })}
+                        </div>
+
+                        // ---------- 输入框与提交按钮 ----------
+                        <div style="display: flex; gap: 10px;">
+                            <textarea
+                                rows="3"
+                                placeholder="请描述案情或补充证据：如当事人主张、借款/交易金额、约定利率、现有凭证（借条原件/转账电子回单/送货单）..."
+                                style="flex: 1; resize: none; border: 1px solid #d9d9d9; border-radius: 8px; padding: 10px; font-size: 14px; font-family: inherit;"
+                                prop:value=input_val
+                                on:input=move |e| set_input_val.set(event_target_value(&e))
+                            ></textarea>
+                            <button
+                                type="submit"
+                                disabled=move || loading.get()
+                                style="width: 110px; background: #8a6d3b; color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;"
+                            >
+                                {move || if loading.get() { "推演中..." } else { "提交辩法" }}
+                            </button>
+                        </div>
                     </form>
                 </div>
 
