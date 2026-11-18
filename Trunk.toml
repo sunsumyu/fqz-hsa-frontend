@@ -4,30 +4,35 @@ target = "index.html"
 dist = "dist"
 
 [serve]
-port = 8080
+addresses = ["127.0.0.1"]
+port = 8888
 open = false
+disable_address_lookup = true
 
 [watch]
 ignore = [
     ".git",
     ".vscode",
     "target",
+    "target_check",
+    "target_test",
     "dist",
-    "audit_checkpoints.db",
-    "audit_checkpoints.db-shm",
-    "audit_checkpoints.db-wal",
+    "data",
     "build_log.txt",
-    "logs"
+    "logs",
+    "tmp",
+    "ck_schema_generated",
+    "mysql_schema_generated"
 ]
 
 [[proxy]]
 rewrite = "/api/"
-backend = "http://localhost:8000/api/"
+backend = "http://localhost:18883/api/"
 
 [[proxy]]
 rewrite = "/agent/"
-backend = "http://localhost:8000/agent/"
+backend = "http://localhost:18883/agent/"
 
 [[proxy]]
 rewrite = "/palace/"
-backend = "http://localhost:8000/palace/"
+backend = "http://localhost:18883/palace/"
