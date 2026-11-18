@@ -79,6 +79,73 @@ const EVIDENCE_REPOSITORY: [(&str, &str, &str, &str); 6] = [
     ),
 ];
 
+/// 🎭 多轮演练剧本 (结构化多轮攻防质证脚本，支持分步骤一键填入与复制)
+struct MultiTurnScenario {
+    title: &'static str,
+    tag: &'static str,
+    outcome: &'static str,
+    steps: &'static [(&'static str, &'static str, &'static str)],
+}
+
+const MULTI_TURN_SCENARIOS: [MultiTurnScenario; 3] = [
+    MultiTurnScenario {
+        title: "民间借贷 · 借款否认与借据/流水反击",
+        tag: "经典三轮 · 事实查明闭环",
+        outcome: "第1轮缺物证被中断 → 第2轮出具借条与招行回单破除投资款抗辩 → 第3轮公证微信反击时效抗辩，法官支持胜诉。",
+        steps: &[
+            (
+                "第 1 轮：原告起诉（口头陈述案情）",
+                "陈述借款20万但未出示原件，预期系统主动中断要求补充材料。",
+                "张三向李四借款20万元用于资金周转，双方签订《借款协议》并由张三出具借条一张，约定借期1年、年利率12%。李四当日通过银行转账支付20万元（留有银行回单）。到期后李四多次通过微信催告，张三抗辩称该20万元实为双方合作投资的本金分红款，并非民间借贷。现李四起诉张三要求归还本金及利息。",
+            ),
+            (
+                "第 2 轮：举证质证（出示借据与转账回单）",
+                "出具具象借据与回单文本，转账附言载明'借款本金交付'，击破被告合伙投资抗辩。",
+                "【原告补充提交借条原件及银行电子回单文本】\n1. 《借条原件》：借款人张三于2023年5月10日亲笔签字捺印，载明向李四借到人民币200,000元整（大写：贰拾万元整），借期自2023年5月10日至2024年5月9日，年利率12%。\n2. 《招商银行网上银行电子回单》：回单编号20230510-CMB-88392019，转账时间2023-05-10 14:28:36，金额￥200,000.00元，收款人张三，转账附言明确记载为“张三借款本金交付”，交易状态转账成功。\n原告据此证明双方借贷合意成立且款项已实际足额交付，被告所谓“合作投资款”口头抗辩与客观银行回单附言严重相悖，请法官依法采信并支持原告诉求。",
+            ),
+            (
+                "第 3 轮：诉讼时效抗辩反击（微信时效中断）",
+                "针对被告追加的时效抗辩，出具微信催讨与债务自认记录，证明法定诉讼时效中断。",
+                "【原告针对诉讼时效抗辩出示公证微信催讨记录】\n针对被告主张借款已逾期超过3年诉讼时效之抗辩，原告当庭出示经公证处电子数据保全固化的微信聊天记录：\n2024年5月15日借期届满后，李四于当日10:20通过微信明确催告张三还款，张三于11:05回复称“上游工程款这周还没回款，请求宽限一个月到6月15日前一定连本带息转清”。\n依据《中华人民共和国民法典》第195条规定，该微信记录证实出借人提出了履行请求且借款人同意履行，依法发生诉讼时效法定中断效力，诉讼时效自2024年5月15日起重新计算3年，原告于此时起诉并未超过诉讼时效，请求依法驳回被告的时效抗辩。",
+            ),
+        ],
+    },
+    MultiTurnScenario {
+        title: "买卖合同 · 禁反言自相矛盾与诉求纠正",
+        tag: "法理门禁 · 诉求自相矛盾纠正",
+        outcome: "第1轮主张合同无效又索要违约金被禁反言门禁拦截 → 第2轮纠正为确认合同有效并出示送货签收单，顺利通过裁判。",
+        steps: &[
+            (
+                "第 1 轮：存在法律逻辑矛盾的起诉",
+                "同时主张合同无效返还货款与支付违约金，预期触发神经符号禁反言门禁拦截。",
+                "原告与被告签订买卖合同，约定收货后30天内支付货款20万元，逾期按日万分之五计付违约金。原告主张双方签订的买卖合同违反强制性规定属于无效合同，请求法院确认合同无效并返还已付货款20万元；同时又主张被告违约，请求判令被告按合同约定支付违约金5万元。",
+            ),
+            (
+                "第 2 轮：纠正诉求自相矛盾并出具送货单",
+                "撤回无效主张，确认合同有效并出示盖章签收单，诉求转为支付货款与合规违约金。",
+                "【原告正式纠正并变更诉讼请求】\n原告正式撤回确认合同无效之主张，明确主张双方签订的买卖合同合法有效！\n变更后诉讼请求为：1. 判令被告支付拖欠货款20万元；2. 判令被告支付逾期付款违约金（自愿调减按同期LPR标准计付）。\n【出具交付证据】原告当庭出示《物资送货签收单文本》（单号SH-2023-08019），证明原告已将40吨HRB400螺纹钢筋交付给被告，由被告项目部仓管员王强签字并加盖乙建筑公司项目部收货专用章，验收合格入库。原告已完全履行供货义务，被告迟延付款120天违约事实清楚，请法官依法支持原告变更后的诉请。",
+            ),
+        ],
+    },
+    MultiTurnScenario {
+        title: "被告应诉反驳 · 出具反面凭证推翻借贷",
+        tag: "抗辩反转 · 实质法律关系认定",
+        outcome: "第1轮原告仅有口头借贷陈述与银行流水 → 第2轮被告出示转账附言为合伙投资款的回单，法官采信被告抗辩驳回还款诉求。",
+        steps: &[
+            (
+                "第 1 轮：原告单方口头借贷主张",
+                "原告主张双方转账20万系口头借贷，无书面借条，要求还款。",
+                "原告陈强起诉被告刘伟归还借款20万元。陈强主张双方口头约定借款，自己于2023年5月10日通过网银转账20万元给刘伟用于周转，现借期已届满1年，刘伟一直拒绝还款。陈强起诉要求刘伟归还本金20万元及利息。",
+            ),
+            (
+                "第 2 轮：被告应诉出示合伙投资反面证据",
+                "被告出示银行电子回单，附言赫然由原告亲自填写为合伙投资款，彻底推翻借款合意。",
+                "【被告刘伟应诉答辩并出具反面证据】\n被告刘伟当庭提交中国工商银行网上银行电子回单原件文本（单号：20230510-ICBC-99182301）：\n付款人：陈强，收款人：刘伟，转账金额：￥200,000.00元，转账时间：2023-05-10 16:10:00。\n【关键证据记载】该回单“转账用途/附言”由原告陈强亲自填写为：“共同合伙投资项目启动资金”！\n答辩意见：原告主张的民间借贷法律关系无事实依据。原告给付的20万元实为双方合作餐饮项目的合伙投资款，属于合伙合同法律关系，应按合伙清算规则处理，而非民间借贷。原告以借款为由主张还款无事实与法律依据，请求人民法院依法驳回原告全部诉讼请求。",
+            ),
+        ],
+    },
+];
+
 fn new_legal_session_id() -> String {
     format!("legal-{}", uuid::Uuid::new_v4())
 }
@@ -113,16 +180,16 @@ pub fn LegalPage() -> impl IntoView {
     let (engine, set_engine) = create_signal(String::from("Argus-Legal-Agent"));
     let (stage, set_stage) = create_signal(None::<usize>);
     let (total_tokens, set_total_tokens) = create_signal(0usize);
-    let (sidebar_tab, set_sidebar_tab) = create_signal(1usize); // 默认打开 1: 证据凭证仓库
-    let (copied_idx, set_copied_idx) = create_signal(Option::<usize>::None);
+    let (sidebar_tab, set_sidebar_tab) = create_signal(2usize); // 默认打开 2: 🎭 多轮演练剧本
+    let (copied_key, set_copied_key) = create_signal(String::new());
 
-    let do_copy = move |idx: usize, text: &'static str| {
+    let do_copy = move |key: String, text: &'static str| {
         let script = format!("navigator.clipboard.writeText({})", serde_json::to_string(text).unwrap_or_default());
         let _ = js_sys::eval(&script);
-        set_copied_idx.set(Some(idx));
+        set_copied_key.set(key);
         set_timeout(
             move || {
-                set_copied_idx.set(None);
+                set_copied_key.set(String::new());
             },
             std::time::Duration::from_millis(2000),
         );
@@ -413,7 +480,16 @@ pub fn LegalPage() -> impl IntoView {
                                 style="background: #fffbe6; border: 1px solid #ffe58f; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #d46b08; cursor: pointer;"
                                 title="在右侧侧栏浏览全部 6 类证据凭证并支持一键复制"
                             >
-                                "🗄️ 浏览证据仓库 →"
+                                "🗄️ 证据仓库 →"
+                            </button>
+
+                            <button
+                                type="button"
+                                on:click=move |_| set_sidebar_tab.set(2)
+                                style="background: #f9f0ff; border: 1px solid #d3adf7; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #722ed1; cursor: pointer;"
+                                title="在右侧侧栏浏览多轮攻防质证脚本并分步一键填入"
+                            >
+                                "🎭 多轮剧本 →"
                             </button>
 
                             <button
@@ -455,7 +531,7 @@ pub fn LegalPage() -> impl IntoView {
                     </form>
                 </div>
 
-                // 侧栏 (宽度 350px，支持选项卡切换 案情 / 证据仓库)
+                // 侧栏 (宽度 350px，支持选项卡切换 案情 / 证据仓库 / 多轮剧本)
                 <aside style="width: 350px; flex-shrink: 0; display: flex; flex-direction: column; gap: 14px; overflow-y: auto;">
                     // ---------- 选项卡切换 ----------
                     <div style="background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.06);">
@@ -468,7 +544,7 @@ pub fn LegalPage() -> impl IntoView {
                                     let bg = if active { "#ffffff" } else { "transparent" };
                                     let color = if active { "#3b2f1e" } else { "#8a6d3b" };
                                     let shadow = if active { "0 1px 4px rgba(0,0,0,0.08)" } else { "none" };
-                                    format!("flex: 1; padding: 7px 0; border: none; border-radius: 6px; background: {bg}; color: {color}; font-weight: 700; font-size: 13px; cursor: pointer; box-shadow: {shadow}; transition: all .2s;")
+                                    format!("flex: 1; padding: 6px 0; border: none; border-radius: 6px; background: {bg}; color: {color}; font-weight: 700; font-size: 12px; cursor: pointer; box-shadow: {shadow}; transition: all .2s;")
                                 }
                             >"📂 示例案情"</button>
                             <button
@@ -479,9 +555,20 @@ pub fn LegalPage() -> impl IntoView {
                                     let bg = if active { "#ffffff" } else { "transparent" };
                                     let color = if active { "#3b2f1e" } else { "#8a6d3b" };
                                     let shadow = if active { "0 1px 4px rgba(0,0,0,0.08)" } else { "none" };
-                                    format!("flex: 1; padding: 7px 0; border: none; border-radius: 6px; background: {bg}; color: {color}; font-weight: 700; font-size: 13px; cursor: pointer; box-shadow: {shadow}; transition: all .2s;")
+                                    format!("flex: 1; padding: 6px 0; border: none; border-radius: 6px; background: {bg}; color: {color}; font-weight: 700; font-size: 12px; cursor: pointer; box-shadow: {shadow}; transition: all .2s;")
                                 }
-                            >"🗄️ 证据凭证仓库"</button>
+                            >"🗄️ 证据仓库"</button>
+                            <button
+                                type="button"
+                                on:click=move |_| set_sidebar_tab.set(2)
+                                style=move || {
+                                    let active = sidebar_tab.get() == 2;
+                                    let bg = if active { "#ffffff" } else { "transparent" };
+                                    let color = if active { "#722ed1" } else { "#8a6d3b" };
+                                    let shadow = if active { "0 1px 4px rgba(0,0,0,0.08)" } else { "none" };
+                                    format!("flex: 1; padding: 6px 0; border: none; border-radius: 6px; background: {bg}; color: {color}; font-weight: 700; font-size: 12px; cursor: pointer; box-shadow: {shadow}; transition: all .2s;")
+                                }
+                            >"🎭 多轮剧本"</button>
                         </div>
 
                         // TAB 0: 示例案情
@@ -515,7 +602,9 @@ pub fn LegalPage() -> impl IntoView {
                                     let tag = *tag;
                                     let desc = *desc;
                                     let text = *text;
-                                    let is_copied = move || copied_idx.get() == Some(idx);
+                                    let key = format!("ev-{}", idx);
+                                    let key_c = key.clone();
+                                    let is_copied = move || copied_key.get() == key_c;
                                     view! {
                                         <div style="border: 1px solid #ede4d3; background: #fbfaf7; border-radius: 8px; padding: 10px; margin-bottom: 10px;">
                                             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
@@ -528,7 +617,7 @@ pub fn LegalPage() -> impl IntoView {
                                             <div style="display: flex; gap: 6px; justify-content: flex-end;">
                                                 <button
                                                     type="button"
-                                                    on:click=move |_| do_copy(idx, text)
+                                                    on:click=move |_| do_copy(key.clone(), text)
                                                     style="background: #ffffff; border: 1px solid #d9d9d9; padding: 4px 8px; border-radius: 4px; font-size: 11px; color: #595959; cursor: pointer;"
                                                 >
                                                     {move || if is_copied() { "✅ 已复制" } else { "📋 复制文本" }}
@@ -540,6 +629,70 @@ pub fn LegalPage() -> impl IntoView {
                                                 >
                                                     "📥 填入输入框"
                                                 </button>
+                                            </div>
+                                        </div>
+                                    }
+                                }).collect_view()}
+                            </div>
+                        })}
+
+                        // TAB 2: 多轮演练剧本 (结构化多轮攻防质证脚本，分步骤一键填入与复制)
+                        {move || (sidebar_tab.get() == 2).then(|| view! {
+                            <div>
+                                <div style="font-size: 12px; color: #722ed1; background: #f9f0ff; border: 1px solid #d3adf7; border-radius: 6px; padding: 8px 10px; margin-bottom: 12px; line-height: 1.5;">
+                                    "🎬 典型多轮攻防质证脚本：按轮次点击【📥 填入第X轮】或【📋 复制】，完整演练证据突袭、诉求纠正与心证裁决。"
+                                </div>
+                                {MULTI_TURN_SCENARIOS.iter().enumerate().map(|(s_idx, scenario)| {
+                                    let title = scenario.title;
+                                    let tag = scenario.tag;
+                                    let outcome = scenario.outcome;
+                                    let steps = scenario.steps;
+                                    view! {
+                                        <div style="border: 1px solid #ede4d3; background: #fbfaf7; border-radius: 8px; padding: 10px; margin-bottom: 12px;">
+                                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                                                <div style="font-size: 13px; font-weight: 700; color: #3b2f1e;">{title}</div>
+                                                <span style="font-size: 11px; color: #722ed1; background: #f9f0ff; border: 1px solid #d3adf7; padding: 2px 6px; border-radius: 4px; white-space: nowrap;">{tag}</span>
+                                            </div>
+                                            <div style="font-size: 11px; color: #8a6d3b; background: #fffbe6; padding: 4px 8px; border-radius: 4px; line-height: 1.4; margin-bottom: 8px;">
+                                                "【预期走向】" {outcome}
+                                            </div>
+
+                                            <div style="display: flex; flex-direction: column; gap: 8px;">
+                                                {steps.iter().enumerate().map(|(step_idx, (step_title, step_desc, step_text))| {
+                                                    let step_title = *step_title;
+                                                    let step_desc = *step_desc;
+                                                    let step_text = *step_text;
+                                                    let key = format!("sc-{}-{}", s_idx, step_idx);
+                                                    let key_c = key.clone();
+                                                    let is_copied = move || copied_key.get() == key_c;
+                                                    let round_num = step_idx + 1;
+                                                    view! {
+                                                        <div style="background: #ffffff; border: 1px solid #e8e8e8; border-radius: 6px; padding: 8px 10px;">
+                                                            <div style="font-size: 12px; font-weight: 600; color: #262626; margin-bottom: 2px;">
+                                                                {step_title}
+                                                            </div>
+                                                            <div style="font-size: 11px; color: #8c8c8c; margin-bottom: 6px;">
+                                                                {step_desc}
+                                                            </div>
+                                                            <div style="display: flex; gap: 6px; justify-content: flex-end;">
+                                                                <button
+                                                                    type="button"
+                                                                    on:click=move |_| do_copy(key.clone(), step_text)
+                                                                    style="background: #fafafa; border: 1px solid #d9d9d9; padding: 3px 8px; border-radius: 4px; font-size: 11px; color: #595959; cursor: pointer;"
+                                                                >
+                                                                    {move || if is_copied() { "✅ 已复制" } else { "📋 复制" }}
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    on:click=move |_| do_insert(step_text)
+                                                                    style="background: #722ed1; border: none; padding: 3px 10px; border-radius: 4px; font-size: 11px; font-weight: 600; color: #ffffff; cursor: pointer;"
+                                                                >
+                                                                    "📥 填入第" {round_num} "轮"
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    }
+                                                }).collect_view()}
                                             </div>
                                         </div>
                                     }
