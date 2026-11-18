@@ -39,6 +39,46 @@ const SAMPLE_CASES: [(&str, &str); 4] = [
     ),
 ];
 
+/// 🗄️ 证据凭证仓库 (真实法律票据与凭证文本，支持一键填入与复制质证)
+const EVIDENCE_REPOSITORY: [(&str, &str, &str, &str); 6] = [
+    (
+        "📜 规范借据原件 (借条)",
+        "书证 · 借贷合意",
+        "主体明确、金额大写规范、借期1年、约定年利率12%（合规未超4倍LPR）、借款人签字捺印。",
+        "【证据一：借条原件文本】\n借条\n为经营周转需要，借款人张三（身份证号：110101198505011234）今向出借人李四（身份证号：110101198803025678）借到现金人民币200,000元整（大写：贰拾万元整）。\n约定借款期限：自2023年5月10日起至2024年5月9日止，共计1年。\n约定年利率：12%，到期一次性还本付息。\n如发生争议，由出借人所在地人民法院管辖；借款人承担出借人为主张债权产生的一切诉讼费、律师费。\n借款人（签字捺印）：张三\n签署日期：2023年5月10日",
+    ),
+    (
+        "🏦 招商银行电子回单 (交付凭证)",
+        "电子数据 · 款项交付",
+        "载明回单编号、金额20万元、收款人张三、转账用途明确标注'借款本金交付'，彻底击破投资款抗辩。",
+        "【证据二：招商银行转账电子回单】\n中国招商银行 网上银行电子回单\n电子回单号：20230510-CMB-88392019\n付款人全称：李四\n付款人账号：6225 8801 **** 1290\n收款人全称：张三\n收款人账号：6214 8302 **** 8812\n收款人开户行：招商银行北京分行营业部\n币种及金额：人民币 ￥200,000.00（大写：贰拾万元整）\n转账时间：2023-05-10 14:28:36\n业务类型：普通行内转账\n转账用途/附言：张三借款本金交付\n交易状态：转账成功",
+    ),
+    (
+        "📑 借据+银行转账 (完整证据链)",
+        "组合凭证 · 实践合同生效",
+        "借条（合意）与银行电子回单（交付）相互印证，符合民法典第679条实践合同要件，支持法官直接出具胜诉心证。",
+        "【原告补充提交完整证据链清单】\n\n【证据一：借条原件文本】\n借条：为经营周转需要，借款人张三向出借人李四借到人民币200,000元整（大写：贰拾万元整），约定借期自2023年5月10日至2024年5月9日，年利率12%。借款人（签字捺印）：张三，日期：2023年5月10日。\n\n【证据二：银行转账电子回单文本】\n中国招商银行电子回单（单号：20230510-CMB-88392019），付款人李四，收款人张三，转账金额￥200,000.00元，转账时间2023-05-10 14:28:36，用途附言：张三借款本金交付，状态：转账成功。\n\n上述两份凭证原件经当庭质证核验无误，借贷合意与款项实际交付事实清楚，请法官依法支持原告诉求。",
+    ),
+    (
+        "💬 微信催款对账 (诉讼时效中断)",
+        "电子数据 · 时效重新起算",
+        "出借人到期催要还款，借款人自认债务并请求宽限一个月，构成诉讼时效中断（民法典第195条）。",
+        "【证据三：微信聊天记录公证摘录文本】\n主体：出借人李四（微信号：lisi_biz）与 借款人张三（微信号：zhangsan_tech）\n取证方式：经公证处电子证据保全系统取证固化\n2024-05-15 10:20:15 李四：“张总，去年5月10日借你的20万借款今天刚到期，麻烦安排财务转回招行账户。”\n2024-05-15 11:05:42 张三：“李哥，实在不好意思！上游工程款这周还没回款，您再宽限一个月，到6月15日前我一定连本带息转给你，感谢理解！”\n2024-05-15 11:06:10 李四：“好，那就最迟6月15日结清。”",
+    ),
+    (
+        "📦 物资送货签收单 (交货凭证)",
+        "书证 · 买卖合同履行",
+        "载明单号、货物规格批号、总价20万元、仓管员签字盖章，证明卖方已完全交货，买方逾期付款违约。",
+        "【证据四：物资送货签收单文本】\n单据编号：SH-2023-08019\n供货单位：甲商贸有限公司    收货单位：乙建筑工程有限公司\n货物名称：HRB400螺纹钢筋 规格:Φ20\n交货数量：40吨   单价：5,000元/吨   总金额：200,000.00元（贰拾万元整）\n合同关联号：HT-2023-MM-052\n送货日期：2023年6月20日\n收货验收情况：货物外观及质保证书核验合格，全部入库签收。\n收货单位经办人（仓管签字）：王强（附乙公司项目部收货专用章）\n签收日期：2023年6月20日",
+    ),
+    (
+        "⚠️ 反面测试 · 附言为合伙投资的转账单",
+        "抗辩反证 · 法律关系不符",
+        "反面测试凭证！银行回单附言赫然标注'合伙投资项目启动资金'，证明款项非民间借贷，支持被告抗辩。",
+        "【证据五：工商银行电子回单文本（反面抗辩证据）】\n中国工商银行 网上银行电子回单\n回单编号：20230510-ICBC-99182301\n付款人：李四      收款人：张三\n转账金额：￥200,000.00元（人民币贰拾万元整）\n转账时间：2023-05-10 16:10:00\n转账用途/附言：共同合伙投资项目启动资金\n交易状态：转账成功\n\n被告据此抗辩：双方实际系合伙投资合作关系，该20万元系投资款而非借款，原告以民间借贷为由起诉无事实与法律依据，请求驳回原告全部诉讼请求。",
+    ),
+];
+
 fn new_legal_session_id() -> String {
     format!("legal-{}", uuid::Uuid::new_v4())
 }
@@ -73,6 +113,24 @@ pub fn LegalPage() -> impl IntoView {
     let (engine, set_engine) = create_signal(String::from("Argus-Legal-Agent"));
     let (stage, set_stage) = create_signal(None::<usize>);
     let (total_tokens, set_total_tokens) = create_signal(0usize);
+    let (sidebar_tab, set_sidebar_tab) = create_signal(1usize); // 默认打开 1: 证据凭证仓库
+    let (copied_idx, set_copied_idx) = create_signal(Option::<usize>::None);
+
+    let do_copy = move |idx: usize, text: &'static str| {
+        let script = format!("navigator.clipboard.writeText({})", serde_json::to_string(text).unwrap_or_default());
+        let _ = js_sys::eval(&script);
+        set_copied_idx.set(Some(idx));
+        set_timeout(
+            move || {
+                set_copied_idx.set(None);
+            },
+            std::time::Duration::from_millis(2000),
+        );
+    };
+
+    let do_insert = move |text: &'static str| {
+        set_input_val.set(text.to_string());
+    };
 
     let chat_ref = create_node_ref::<leptos::html::Div>();
     let scroll_to_bottom = move || {
@@ -313,22 +371,49 @@ pub fn LegalPage() -> impl IntoView {
                                 type="button"
                                 on:click=trigger_file_select
                                 disabled=move || loading.get()
-                                style="display: flex; align-items: center; gap: 4px; background: #ffffff; border: 1px solid #d9d9d9; padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #3b2f1e; cursor: pointer; transition: all .2s;"
+                                style="display: flex; align-items: center; gap: 4px; background: #ffffff; border: 1px solid #d9d9d9; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #3b2f1e; cursor: pointer;"
                                 title="从本地选取证据借条、转账单照片或PDF文件进行补充质证"
                             >
-                                "📎 上传证据附件 (PDF/图片)"
+                                "📎 本地附件"
                             </button>
-                            
+
                             <button
                                 type="button"
-                                on:click=move |_| {
-                                    set_input_val.set("已补充提交银行转账电子回单及借条原件（出借金额20万元交付凭证），经当庭质证核验属实。".to_string());
-                                }
+                                on:click=move |_| do_insert(EVIDENCE_REPOSITORY[0].3)
                                 disabled=move || loading.get()
-                                style="background: #e6f7ff; border: 1px solid #91d5ff; padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #1890ff; cursor: pointer;"
-                                title="一键填入完整举证陈述"
+                                style="background: #e6f7ff; border: 1px solid #91d5ff; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #1890ff; cursor: pointer;"
+                                title="一键填入规范的借条原件文本"
                             >
-                                "📄 快捷补录转账及借据原件"
+                                "📜 填入《借条原件》"
+                            </button>
+
+                            <button
+                                type="button"
+                                on:click=move |_| do_insert(EVIDENCE_REPOSITORY[1].3)
+                                disabled=move || loading.get()
+                                style="background: #e6f7ff; border: 1px solid #91d5ff; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #1890ff; cursor: pointer;"
+                                title="一键填入招行银行转账电子回单明细"
+                            >
+                                "🏦 填入《银行回单》"
+                            </button>
+
+                            <button
+                                type="button"
+                                on:click=move |_| do_insert(EVIDENCE_REPOSITORY[2].3)
+                                disabled=move || loading.get()
+                                style="background: #f6ffed; border: 1px solid #b7eb8f; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #389e0d; cursor: pointer;"
+                                title="一键填入借据+银行回单的完整闭环证据链"
+                            >
+                                "📑 完整证据链"
+                            </button>
+
+                            <button
+                                type="button"
+                                on:click=move |_| set_sidebar_tab.set(1)
+                                style="background: #fffbe6; border: 1px solid #ffe58f; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #d46b08; cursor: pointer;"
+                                title="在右侧侧栏浏览全部 6 类证据凭证并支持一键复制"
+                            >
+                                "🗄️ 浏览证据仓库 →"
                             </button>
 
                             <button
@@ -337,10 +422,10 @@ pub fn LegalPage() -> impl IntoView {
                                     send_message("跳过，无补充证据".to_string());
                                 }
                                 disabled=move || loading.get()
-                                style="background: #fff7e6; border: 1px solid #ffd591; padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #d46b08; cursor: pointer;"
+                                style="background: #f5f5f5; border: 1px solid #d9d9d9; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #8c8c8c; cursor: pointer;"
                                 title="无补充材料，让法官基于当前举证现状直接出具心证裁决"
                             >
-                                "⏭️ 暂无材料 · 跳过出具心证"
+                                "⏭️ 暂无凭据 · 跳过"
                             </button>
 
                             {move || uploaded_file.get().map(|f| view! {
@@ -354,7 +439,7 @@ pub fn LegalPage() -> impl IntoView {
                         <div style="display: flex; gap: 10px;">
                             <textarea
                                 rows="3"
-                                placeholder="请描述案情或补充证据：如当事人主张、借款/交易金额、约定利率、现有凭证（借条原件/转账电子回单/送货单）..."
+                                placeholder="请出具具体的证据文本（如借条原件条款、银行电子回单明细、微信催讨记录等）或点击上方凭证模板调取..."
                                 style="flex: 1; resize: none; border: 1px solid #d9d9d9; border-radius: 8px; padding: 10px; font-size: 14px; font-family: inherit;"
                                 prop:value=input_val
                                 on:input=move |e| set_input_val.set(event_target_value(&e))
@@ -370,23 +455,97 @@ pub fn LegalPage() -> impl IntoView {
                     </form>
                 </div>
 
-                // 侧栏
-                <aside style="width: 300px; flex-shrink: 0; display: flex; flex-direction: column; gap: 14px; overflow-y: auto;">
+                // 侧栏 (宽度 350px，支持选项卡切换 案情 / 证据仓库)
+                <aside style="width: 350px; flex-shrink: 0; display: flex; flex-direction: column; gap: 14px; overflow-y: auto;">
+                    // ---------- 选项卡切换 ----------
                     <div style="background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.06);">
-                        <div style="font-weight: 700; color: #3b2f1e; margin-bottom: 10px;">"📂 示例案情"</div>
-                        {SAMPLE_CASES.iter().map(|(title, body)| {
-                            let title = *title;
-                            let body = *body;
-                            view! {
-                                <div
-                                    on:click=move |_| send_message(body.to_string())
-                                    style="cursor: pointer; border: 1px solid #ede4d3; background: #fbfaf7; border-radius: 8px; padding: 10px; margin-bottom: 8px;"
-                                >
-                                    <div style="font-size: 13px; font-weight: 600; color: #8a6d3b; margin-bottom: 4px;">{title}</div>
-                                    <div style="font-size: 12px; color: #595959; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;">{body}</div>
+                        <div style="display: flex; background: #f0ece1; border-radius: 8px; padding: 3px; gap: 4px; margin-bottom: 14px;">
+                            <button
+                                type="button"
+                                on:click=move |_| set_sidebar_tab.set(0)
+                                style=move || {
+                                    let active = sidebar_tab.get() == 0;
+                                    let bg = if active { "#ffffff" } else { "transparent" };
+                                    let color = if active { "#3b2f1e" } else { "#8a6d3b" };
+                                    let shadow = if active { "0 1px 4px rgba(0,0,0,0.08)" } else { "none" };
+                                    format!("flex: 1; padding: 7px 0; border: none; border-radius: 6px; background: {bg}; color: {color}; font-weight: 700; font-size: 13px; cursor: pointer; box-shadow: {shadow}; transition: all .2s;")
+                                }
+                            >"📂 示例案情"</button>
+                            <button
+                                type="button"
+                                on:click=move |_| set_sidebar_tab.set(1)
+                                style=move || {
+                                    let active = sidebar_tab.get() == 1;
+                                    let bg = if active { "#ffffff" } else { "transparent" };
+                                    let color = if active { "#3b2f1e" } else { "#8a6d3b" };
+                                    let shadow = if active { "0 1px 4px rgba(0,0,0,0.08)" } else { "none" };
+                                    format!("flex: 1; padding: 7px 0; border: none; border-radius: 6px; background: {bg}; color: {color}; font-weight: 700; font-size: 13px; cursor: pointer; box-shadow: {shadow}; transition: all .2s;")
+                                }
+                            >"🗄️ 证据凭证仓库"</button>
+                        </div>
+
+                        // TAB 0: 示例案情
+                        {move || (sidebar_tab.get() == 0).then(|| view! {
+                            <div>
+                                <div style="font-size: 12px; color: #8c8c8c; margin-bottom: 10px;">"点击下方案情可快速发起民商事诉讼起诉主张："</div>
+                                {SAMPLE_CASES.iter().map(|(title, body)| {
+                                    let title = *title;
+                                    let body = *body;
+                                    view! {
+                                        <div
+                                            on:click=move |_| send_message(body.to_string())
+                                            style="cursor: pointer; border: 1px solid #ede4d3; background: #fbfaf7; border-radius: 8px; padding: 10px; margin-bottom: 8px; transition: all .2s;"
+                                        >
+                                            <div style="font-size: 13px; font-weight: 600; color: #8a6d3b; margin-bottom: 4px;">{title}</div>
+                                            <div style="font-size: 12px; color: #595959; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;">{body}</div>
+                                        </div>
+                                    }
+                                }).collect_view()}
+                            </div>
+                        })}
+
+                        // TAB 1: 证据凭证仓库 (可复制 / 填入测试)
+                        {move || (sidebar_tab.get() == 1).then(|| view! {
+                            <div>
+                                <div style="font-size: 12px; color: #8a6d3b; background: #fffbe6; border: 1px solid #ffe58f; border-radius: 6px; padding: 8px 10px; margin-bottom: 12px; line-height: 1.5;">
+                                    "💡 真实法律票据与凭证文本库：用于替代图片上传进行免成本大模型测试，支持一键填入或复制。"
                                 </div>
-                            }
-                        }).collect_view()}
+                                {EVIDENCE_REPOSITORY.iter().enumerate().map(|(idx, (title, tag, desc, text))| {
+                                    let title = *title;
+                                    let tag = *tag;
+                                    let desc = *desc;
+                                    let text = *text;
+                                    let is_copied = move || copied_idx.get() == Some(idx);
+                                    view! {
+                                        <div style="border: 1px solid #ede4d3; background: #fbfaf7; border-radius: 8px; padding: 10px; margin-bottom: 10px;">
+                                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                                                <div style="font-size: 13px; font-weight: 700; color: #3b2f1e;">{title}</div>
+                                                <span style="font-size: 11px; color: #8a6d3b; background: #f3e8d2; padding: 2px 6px; border-radius: 4px; white-space: nowrap;">{tag}</span>
+                                            </div>
+                                            <div style="font-size: 11px; color: #595959; line-height: 1.4; margin-bottom: 8px;">
+                                                {desc}
+                                            </div>
+                                            <div style="display: flex; gap: 6px; justify-content: flex-end;">
+                                                <button
+                                                    type="button"
+                                                    on:click=move |_| do_copy(idx, text)
+                                                    style="background: #ffffff; border: 1px solid #d9d9d9; padding: 4px 8px; border-radius: 4px; font-size: 11px; color: #595959; cursor: pointer;"
+                                                >
+                                                    {move || if is_copied() { "✅ 已复制" } else { "📋 复制文本" }}
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    on:click=move |_| do_insert(text)
+                                                    style="background: #8a6d3b; border: none; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 600; color: #ffffff; cursor: pointer;"
+                                                >
+                                                    "📥 填入输入框"
+                                                </button>
+                                            </div>
+                                        </div>
+                                    }
+                                }).collect_view()}
+                            </div>
+                        })}
                     </div>
 
                     <div style="background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); font-size: 12px; color: #595959; line-height: 1.7;">
