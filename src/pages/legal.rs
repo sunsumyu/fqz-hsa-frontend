@@ -29,7 +29,7 @@ const USER_ROLES: [(&str, &str, &str, &str); 5] = [
 ];
 
 /// 示例案情
-const SAMPLE_CASES: [(&str, &str); 6] = [
+const SAMPLE_CASES: [(&str, &str); 8] = [
     (
         "民间借贷 · 高息+时效",
         "张三于2021年3月向李四借款10万元并出具借条，约定年利率36%，借期1年，有银行转账凭证。到期后李四一直未催告，现已逾期3年半。李四起诉张三要求归还本金及全部利息。",
@@ -54,10 +54,18 @@ const SAMPLE_CASES: [(&str, &str); 6] = [
         "劳动争议 · 二倍工资与辞退",
         "李某于2023年6月入职某科技公司从事研发工作，月薪1.5万元，公司一直未与其签订书面劳动合同。2024年4月，公司在未履行法定通知程序且无正当理由的情况下直接将李某移出工作群并单方辞退。李某向劳动人事争议仲裁委员会申请仲裁，请求裁决公司支付未签劳动合同二倍工资差额及违法解除劳动合同赔偿金（2N）。",
     ),
+    (
+        "交通事故 · 交强险先行赔偿",
+        "张某驾驶小客车与李某驾驶电动车相撞致李某锁骨骨折伤残，交警认定张某负主责（80%），李某负次责（20%）。涉案机动车在甲财险公司投保交强险和100万元商业三者险。李某产生医疗费5.2万元、伤残赔偿金16万元，起诉要求甲财险公司在交强险和商业险内赔偿，不足部分由张某承担。甲财险公司抗辩称李某有20%过错，交强险内医疗费和伤残金均应扣减20%。",
+    ),
+    (
+        "房屋租赁 · 提前退租扣减押金",
+        "承租人陈某租赁李某临街商铺开餐饮店，租赁期限3年，月租金2万元，缴纳押金4万元（2个月租金）。经营1年后因亏损陈某书面通知解约并腾空交钥匙退房。李某主张没收全部4万元押金，并要求陈某额外赔偿剩余2年全部未付租金48万元及违约金10万元。陈某答辩称已配合退房，房东已在1个月后重新挂牌出租，违约金过高请求法院依法调减。",
+    ),
 ];
 
 /// 🗄️ 证据凭证仓库 (真实法律票据与凭证文本，支持一键填入与复制质证)
-const EVIDENCE_REPOSITORY: [(&str, &str, &str, &str); 8] = [
+const EVIDENCE_REPOSITORY: [(&str, &str, &str, &str); 10] = [
     (
         "📜 规范借据原件 (借条)",
         "书证 · 借贷合意",
@@ -106,6 +114,18 @@ const EVIDENCE_REPOSITORY: [(&str, &str, &str, &str); 8] = [
         "银行代发工资流水、工作日考勤记录公证书、公司单方辞退通知微信/邮件，证明事实劳动关系及违法解除赔偿事实。",
         "【证据七：劳动关系存续与违法单方解除凭证文本】\n1. 《招商银行个人账户交易明细》（薪资代发）：\n   户名：李某，账号：6214 8302 **** 9912。2023年7月至2024年4月每月10日均有北京领航未来科技有限公司转账￥15,000.00元，摘要“职工月度薪资代发”。\n2. 《钉钉打卡考勤与审批流公证书》：\n   李某自2023年6月1日至2024年4月15日工作日打卡率达99%，并在研发工作群中持续接收审批指令。\n3. 《单方辞退通知与踢出工作群记录》：\n   2024年4月15日HR主管通知：“即日起解除劳动关系并移交权限”，未履行提前30日通知及征求工会意见法定程序，属于违法解除劳动合同。",
     ),
+    (
+        "🚗 交通事故认定书+发票 (定责与人身损害)",
+        "公文书证 · 事故定责与损害",
+        "交警主责80%/次责20%认定书、投保交强险保单、医疗费发票原件4.8万元、司法鉴定十级伤残，证明事实与赔偿项目。",
+        "【证据八：道路交通事故责任认定书与人身损害鉴定文本】\n1. 《道路交通事故认定书》（简字[2023]第A0918号）：\n   事故时间：2023年9月10日 15:30；地点：朝阳区建国路辅路；机动车驾驶人张某驾驶京A*****小客车变道刮蹭李某电动自行车。交警大队认定：张某负事故主要责任（80%），李某负事故次要责任（20%）。\n2. 《机动车保险单》：\n   涉案车辆承保公司为甲财产保险股份有限公司北京分公司，交强险保单号：PICA2023-098123，商业三者险保额100万元含不计免赔。\n3. 《首都医科大学附属医院医疗费用发票与出院小结》：\n   原告李某住院18天，实际发生自费合规医疗费发票金额人民币 48,200.00元。\n4. 《司法鉴定意见书》（京司鉴[2024]医字第102号）：\n   李某锁骨骨折伴功能受限评定为道路交通事故十级伤残；误工期90日，护理期45日，营养期45日。",
+    ),
+    (
+        "🏠 房屋租赁合同与退租移交单 (交验与腾退)",
+        "书证 · 房屋交付与腾空交还",
+        "租赁合同明确约定租期3年、月租2万、押金4万收据、承租人书面提前解约通知书及两方签字的房屋钥匙移交清单。",
+        "【证据九：房屋租赁合同与退租移交单文本】\n1. 《房屋租赁合同》：\n   出租人李某与承租人陈某于2022年10月1日签署，租赁位于朝阳区某商铺，租期自2022年10月1日至2025年9月30日（3年），月租金20,000元，押金40,000元（两个月租金）。合同第9.2条约定：“承租人擅自提前退租的，押金不予退还，并须赔偿出租人相当于半年租金之违约金”。\n2. 《中国建设银行转账回单与押金收据》：\n   陈某向李某支付押金40,000元，李某出具加盖个人印章的《押金收条》。\n3. 《提前解约告知函与顺丰速运签收底单》：\n   陈某于2023年10月10日向李某邮寄解约函，告知因经营亏损于2023年10月31日提前腾退交房。\n4. 《房屋设施移交备忘录与钥匙交接单》：\n   双方于2023年10月31日现场清点水电物业费已结清，房屋装修保持完好，李某当场收回全部钥匙门禁卡。",
+    ),
 ];
 
 /// 🎭 多轮演练剧本 (结构化多轮攻防质证脚本，支持分步骤一键填入与复制)
@@ -116,7 +136,7 @@ struct MultiTurnScenario {
     steps: &'static [(&'static str, &'static str, &'static str)],
 }
 
-const MULTI_TURN_SCENARIOS: [MultiTurnScenario; 5] = [
+const MULTI_TURN_SCENARIOS: [MultiTurnScenario; 7] = [
     MultiTurnScenario {
         title: "民间借贷 · 借款否认与借据/流水反击",
         tag: "经典三轮 · 事实查明闭环",
@@ -204,6 +224,45 @@ const MULTI_TURN_SCENARIOS: [MultiTurnScenario; 5] = [
                 "第 2 轮：出具银行薪资代发明细与打卡审批公证",
                 "提交银行每月代发工资流水、钉钉工作打卡与HR辞退微信，证明事实劳动关系及违法辞退事实。",
                 "【申请人李某补充出示事实劳动关系与辞退凭证】\n1. 《招商银行账户交易明细清单》：2023年7月至2024年4月每月10日均收到被申请人转账汇款￥15,000.00元，转账附言统一载明为“职工月度薪资代发”。\n2. 《公证书·钉钉打卡考勤与工作任务审批流》：证实李某接受被申请人的劳动管理与考勤约束，日均打卡率达99%，持续履行研发工作职责。\n3. 《微信聊天记录与踢群截图》：HR主管王某明确告知“即日起解除劳动关系并移交权限”，未提供任何解除依据且未提前30天通知，亦未告知工会。\n证据确凿，事实清楚，请仲裁庭依法支持申请人全部仲裁请求。",
+            ),
+        ],
+    },
+    MultiTurnScenario {
+        title: "交通事故 · 交强险先行赔偿与过错打折抗辩",
+        tag: "侵权纠纷 · 法定交强险先行赔偿",
+        outcome: "第1轮起诉索赔人身损害 → 第2轮保险公司抗辩受害人有次要过错应扣减20% → 第3轮原告援引最高院指导案例第24号，交强险限额内不分过错全额先行赔付，法官判决支持全额交强险。",
+        steps: &[
+            (
+                "第 1 轮：原告起诉交警定责与人身损害",
+                "起诉肇事司机与承保保险公司，要求全额赔偿医疗费与伤残金21.2万元。",
+                "原告李某骑行电动自行车与张某驾驶的小客车发生碰撞致锁骨骨折伤残。交警大队认定张某负主责（80%），李某负次责（20%）。涉案机动车在甲财险公司投保交强险和100万元商业三者险。李某产生合规医疗费5.2万元、伤残赔偿金16万元，起诉要求甲财险公司在交强险和商业三者险限额内先行赔付，不足部分由侵权人张某承担。",
+            ),
+            (
+                "第 2 轮：保险公司应诉抗辩（过错相抵打八折）",
+                "保险公司辩称原告负次要过错，交强险与商业险理赔款均应扣减20%过错比例。",
+                "【被告甲财产保险公司应诉答辩意见】\n答辩人认可涉案车辆投保了交强险及商业三者险，但依据交警出具的《道路交通事故认定书》，原告李某自身存在违法驾驶电动车行为，负事故次要责任（20%）。依据民法典第一千一百七十三条关于过错相抵之规定，受害人对同一损害的发生有过错的，应当减轻侵权人及保险公司的责任。因此，原告主张的医疗费及伤残金赔偿总额，应全额扣减20%后，保险公司方按80%比例予以赔付。",
+            ),
+            (
+                "第 3 轮：原告援引最高院指导案例第24号抗辩反击",
+                "出具医疗单据与定责书，明确援引最高法指导案例第24号：交强险法定限额内先行足额赔付，不按过错打折！",
+                "【原告针对保险公司过错打折抗辩之反驳意见】\n原告出具《道路交通事故认定书》及全部合规医疗费发票原件。\n【法律适用反驳】保险公司主张交强险按过错打折的主张公然违法！依据《最高人民法院指导案例第24号：荣宝英诉王阳、永诚财险案》及《民法典》第一千二百一十三条法定赔偿顺序规则：\n1. 机动车发生交通事故，由承保交强险的保险公司在法定责任限额（医疗费限额1.8万元、伤残赔偿限额18万元）内先行予以足额赔偿，不按受害人过错比例打折！\n2. 扣除交强险全额先行赔付的19.8万元后，剩余医疗费超出部分（5.2万-1.8万=3.4万元），方可依据80%过错责任比例在商业三者险内由保险公司承担。\n请求法官依法采信最高院指导案例，刚性判令保险公司在交强险内全额先行赔付！",
+            ),
+        ],
+    },
+    MultiTurnScenario {
+        title: "房屋租赁 · 提前退租押金抵扣与违约金司法酌减",
+        tag: "房屋租赁 · 提前解约违约金酌减与减损义务",
+        outcome: "第1轮房东起诉没收押金并主张剩余2年租金与高额违约金 → 第2轮租客出示退房交接单与房东重新挂牌出租证据，法官依民法典第585条将违约金酌减至1个月合理空置期并退还多余押金。",
+        steps: &[
+            (
+                "第 1 轮：房东起诉主张没收押金与巨额违约金",
+                "商铺租期3年月租2万，租客租满1年后提前退租，房东起诉没收4万押金并索要剩余2年租金48万与10万违约金。",
+                "原告出租人李某与被告承租人陈某签订《商铺租赁合同》，约定租期3年（2022年10月至2025年9月），月租金2万元，押金4万元。陈某交清第1年租金后，于2023年10月单方通知退租并搬离。李某起诉要求：1. 依据合同约定没收全部4万元押金；2. 判令被告支付剩余2年全部租金48万元；3. 判令被告支付提前退租违约金10万元。",
+            ),
+            (
+                "第 2 轮：租客答辩并出示房屋腾退交接单与转租证据",
+                "出示双方签字房屋腾退单、水电结清发票，证明已腾退，且房东已于次月将房屋另租他人，违约金过分高于实际损失。",
+                "【被告承租人陈某应诉答辩与反驳举证】\n1. 《房屋退租设施交接备忘录》：双方已于2023年10月31日现场清点验收，水电物业已全额结清，房屋装修无损，李某已收回钥匙。合同已实质解除，原告无权要求被告给付解除后剩余2年的全部租金！\n2. 《中介重新挂牌出租协议与新租客租赁合同公证书》：原告李某在收回商铺后仅空置20天，已于2023年11月20日以月租2.2万元加价转租给新租客张某，根本不存在所谓2年巨额租金损失！\n3. 【司法酌减申请】依据民法典第五百八十五条及最高人民法院城镇房屋租赁司法解释，出租人负有减损义务，原告既没收4万押金（相当于2个月租金）又主张10万违约金，过分高于造成的实际空置损失（不足1个月），请求人民法院将违约金依法酌减至1个月实际空置损失（2万元），并由已付押金冲抵后，判令原告退还多余的2万元押金！",
             ),
         ],
     },
@@ -369,7 +428,7 @@ pub fn LegalPage() -> impl IntoView {
     let (uploaded_file, set_uploaded_file) = create_signal(Option::<String>::None);
     let file_input_ref = create_node_ref::<leptos::html::Input>();
     let msg_id_counter = create_rw_signal(1usize);
-    let welcome = "您好，我是 **⚖️ 法律辩法智能体**。\n\n请描述您的民商事案情（目前已全面支持 **民间借贷纠纷**、**买卖合同纠纷**、**建设工程施工合同纠纷** 与 **劳动争议纠纷**），我将依次完成：\n\n1. 📋 客观事实提取与证据审查\n2. 🎯 法定构成要件与争议焦点（三段论）\n3. ⚔️ 原被告红蓝攻防推演\n4. 🛡️ 神经符号门禁（诉讼时效 / 4倍LPR利息上限 / 实践合同交付 / 主张自相矛盾）\n5. ⚖️ 法官心证评判与诉讼策略\n\n可点击右侧 **示例案情** 快速体验。".to_string();
+    let welcome = "您好，我是 **⚖️ 法律辩法智能体**。\n\n请描述您的民商事案情（目前已全面支持 **民间借贷纠纷**、**买卖合同纠纷**、**建设工程纠纷**、**劳动争议纠纷**、**机动车交通事故纠纷** 与 **房屋租赁纠纷** 六大民商事实务案由），我将依次完成：\n\n1. 📋 客观事实提取与证据审查\n2. 🎯 法定构成要件与争议焦点（三段论）\n3. ⚔️ 原被告红蓝攻防推演\n4. 🛡️ 神经符号门禁（诉讼时效 / 4倍LPR利息上限 / 实践合同交付 / 主张自相矛盾）\n5. ⚖️ 法官心证评判与诉讼策略\n\n可点击右侧 **示例案情** 快速体验。".to_string();
     let messages = create_rw_signal(vec![(0usize, "ai".to_string(), create_rw_signal(welcome))]);
     let (loading, set_loading) = create_signal(false);
     let (status, set_status) = create_signal(String::from("待命：请输入案情"));
@@ -380,6 +439,9 @@ pub fn LegalPage() -> impl IntoView {
     let (copied_key, set_copied_key) = create_signal(String::new());
     let (fee_amount, set_fee_amount) = create_signal(200_000.0f64);
     let (user_role, set_user_role) = create_signal("judge".to_string());
+    let (lpr_principal, set_lpr_principal) = create_signal(100_000.0f64);
+    let (lpr_agreed_rate, set_lpr_agreed_rate) = create_signal(24.0f64);
+    let (lpr_benchmark, _set_lpr_benchmark) = create_signal(3.10f64);
 
     let do_copy = move |key: String, text: &'static str| {
         let script = format!("navigator.clipboard.writeText({})", serde_json::to_string(text).unwrap_or_default());
@@ -994,6 +1056,26 @@ blockquote {{
 
                             <button
                                 type="button"
+                                on:click=move |_| do_insert(EVIDENCE_REPOSITORY[8].3)
+                                disabled=move || loading.get()
+                                style="background: #fff7e6; border: 1px solid #ffd591; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #d46b08; cursor: pointer;"
+                                title="一键填入交通事故责任认定书与人身损害医疗发票"
+                            >
+                                "🚗 填入《事故认定》"
+                            </button>
+
+                            <button
+                                type="button"
+                                on:click=move |_| do_insert(EVIDENCE_REPOSITORY[9].3)
+                                disabled=move || loading.get()
+                                style="background: #f0f5ff; border: 1px solid #adc6ff; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #1d39c4; cursor: pointer;"
+                                title="一键填入房屋租赁合同与退租移交单"
+                            >
+                                "🏠 填入《退租交接》"
+                            </button>
+
+                            <button
+                                type="button"
                                 on:click=move |_| set_sidebar_tab.set(1)
                                 style="background: #fffbe6; border: 1px solid #ffe58f; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #d46b08; cursor: pointer;"
                                 title="在右侧侧栏浏览全部 6 类证据凭证并支持一键复制"
@@ -1294,6 +1376,112 @@ blockquote {{
                                             <div style="display: flex; justify-content: space-between; padding-top: 4px;">
                                                 <span style="color: #595959;">"执行申请费 (执行时收):"</span>
                                                 <b style="color: #8c8c8c;">"￥" {format!("{:.2}", fee_exec)} "元"</b>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    // ---------- 4倍 LPR 与利息合规测算卡片 ----------
+                                    <div style="border: 1px solid #ede4d3; background: #fbfaf7; border-radius: 8px; padding: 12px; margin-bottom: 14px;">
+                                        <div style="font-size: 13px; font-weight: 700; color: #3b2f1e; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;">
+                                            <span>"📈 4倍 LPR 与借贷利息测算"</span>
+                                            <span style="font-size: 11px; color: #8a6d3b; background: #fffbe6; padding: 2px 6px; border-radius: 4px;">"民间借贷规定第25条"</span>
+                                        </div>
+
+                                        <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+                                            <div style="flex: 1;">
+                                                <label style="font-size: 11px; color: #595959; display: block; margin-bottom: 2px;">"借款本金 (元):"</label>
+                                                <input
+                                                    type="number"
+                                                    step="10000"
+                                                    min="0"
+                                                    prop:value=move || lpr_principal.get()
+                                                    on:input=move |e| {
+                                                        if let Ok(v) = event_target_value(&e).parse::<f64>() {
+                                                            set_lpr_principal.set(v);
+                                                        }
+                                                    }
+                                                    style="width: 100%; box-sizing: border-box; padding: 4px 6px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 12px; font-weight: 600;"
+                                                />
+                                            </div>
+                                            <div style="width: 100px;">
+                                                <label style="font-size: 11px; color: #595959; display: block; margin-bottom: 2px;">"约定年利率 (%):"</label>
+                                                <input
+                                                    type="number"
+                                                    step="1"
+                                                    min="0"
+                                                    prop:value=move || lpr_agreed_rate.get()
+                                                    on:input=move |e| {
+                                                        if let Ok(v) = event_target_value(&e).parse::<f64>() {
+                                                            set_lpr_agreed_rate.set(v);
+                                                        }
+                                                    }
+                                                    style="width: 100%; box-sizing: border-box; padding: 4px 6px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 12px; font-weight: 600;"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        // 利率测算结果
+                                        {move || {
+                                            let p = lpr_principal.get();
+                                            let agreed = lpr_agreed_rate.get();
+                                            let bench = lpr_benchmark.get();
+                                            let ceiling_rate = bench * 4.0;
+                                            let legal_max_interest = p * (ceiling_rate / 100.0);
+                                            let agreed_interest = p * (agreed / 100.0);
+                                            let is_usury = agreed > ceiling_rate;
+                                            let excess_interest = if is_usury { agreed_interest - legal_max_interest } else { 0.0 };
+
+                                            view! {
+                                                <div style="background: #ffffff; border: 1px solid #e8e8e8; border-radius: 6px; padding: 8px 10px; font-size: 11px; line-height: 1.7;">
+                                                    <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed #f0f0f0; padding-bottom: 3px;">
+                                                        <span style="color: #595959;">"1年期LPR基准 (最新):"</span>
+                                                        <b style="color: #595959;">{format!("{:.2}%", bench)}</b>
+                                                    </div>
+                                                    <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed #f0f0f0; padding: 3px 0;">
+                                                        <span style="color: #595959;">"法定4倍LPR保护上限:"</span>
+                                                        <b style="color: #389e0d;">{format!("{:.2}% (年息￥{:.2}元)", ceiling_rate, legal_max_interest)}</b>
+                                                    </div>
+                                                    <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed #f0f0f0; padding: 3px 0;">
+                                                        <span style="color: #595959;">"约定年利息总额:"</span>
+                                                        <b style="color: #cf1322;">"￥" {format!("{:.2}", agreed_interest)} "元 (" {format!("{:.2}%", agreed)} ")"</b>
+                                                    </div>
+                                                    <div style="margin-top: 4px; padding: 4px 6px; border-radius: 4px; font-weight: 600;"
+                                                        style:background=if is_usury { "#fff1f0" } else { "#f6ffed" }
+                                                        style:color=if is_usury { "#cf1322" } else { "#389e0d" }
+                                                        style:border=if is_usury { "1px solid #ffa39e" } else { "1px solid #b7eb8f" }
+                                                    >
+                                                        {if is_usury {
+                                                            format!("⚠️ 超过法定上限！超出年息 ￥{:.2} 元属于违法高利，法院一律判决不予支持；借款人有权要求折抵借款本金。", excess_interest)
+                                                        } else {
+                                                            "✅ 利率在法定4倍LPR保护范围内，人民法院予以全额支持！".to_string()
+                                                        }}
+                                                    </div>
+                                                </div>
+                                            }
+                                        }}
+                                    </div>
+
+                                    // ---------- 交通事故交强险限额速查 ----------
+                                    <div style="border: 1px solid #ede4d3; background: #fbfaf7; border-radius: 8px; padding: 12px; margin-bottom: 14px;">
+                                        <div style="font-size: 13px; font-weight: 700; color: #3b2f1e; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between;">
+                                            <span>"🚗 交通事故交强险赔偿限额"</span>
+                                            <span style="font-size: 11px; color: #0958d9; background: #e6f4ff; padding: 2px 6px; border-radius: 4px;">"指导案例24号"</span>
+                                        </div>
+                                        <div style="background: #ffffff; border: 1px solid #e8e8e8; border-radius: 6px; padding: 6px 10px; font-size: 11px; line-height: 1.6;">
+                                            <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed #f0f0f0; padding-bottom: 2px;">
+                                                <span style="color: #595959;">"死亡伤残赔偿限额:"</span>
+                                                <b>"有责 180,000 元 | 无责 18,000 元"</b>
+                                            </div>
+                                            <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed #f0f0f0; padding: 2px 0;">
+                                                <span style="color: #595959;">"医疗费用赔偿限额:"</span>
+                                                <b>"有责 18,000 元 | 无责 1,800 元"</b>
+                                            </div>
+                                            <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed #f0f0f0; padding: 2px 0;">
+                                                <span style="color: #595959;">"财产损失赔偿限额:"</span>
+                                                <b>"有责 2,000 元 | 无责 100 元"</b>
+                                            </div>
+                                            <div style="color: #8a6d3b; font-size: 10px; margin-top: 3px;">
+                                                "⚖️ 规则：交强险限额内先行足额全额赔偿，不扣减受害人过错比例！"
                                             </div>
                                         </div>
                                     </div>
