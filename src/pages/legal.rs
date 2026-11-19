@@ -20,7 +20,7 @@ const STAGES: [(&str, &str); 5] = [
 ];
 
 /// 示例案情
-const SAMPLE_CASES: [(&str, &str); 4] = [
+const SAMPLE_CASES: [(&str, &str); 6] = [
     (
         "民间借贷 · 高息+时效",
         "张三于2021年3月向李四借款10万元并出具借条，约定年利率36%，借期1年，有银行转账凭证。到期后李四一直未催告，现已逾期3年半。李四起诉张三要求归还本金及全部利息。",
@@ -37,10 +37,18 @@ const SAMPLE_CASES: [(&str, &str); 4] = [
         "买卖合同 · 自相矛盾",
         "原告主张双方签订的买卖合同违反强制性规定，请求确认合同无效并返还已付货款；同时又主张被告按合同约定支付违约金5万元。",
     ),
+    (
+        "建设工程 · 实际施工人追索",
+        "实际施工人王某挂靠具备一级资质的建工集团承建某商住楼主体结构，工程已竣工验收合格并交付发包人使用。建工集团尚欠王某工程款120万元，发包人尚欠建工集团工程款150万元。王某起诉建工集团支付工程款，并请求发包人在欠付工程款范围内承担直接清偿责任。",
+    ),
+    (
+        "劳动争议 · 二倍工资与辞退",
+        "李某于2023年6月入职某科技公司从事研发工作，月薪1.5万元，公司一直未与其签订书面劳动合同。2024年4月，公司在未履行法定通知程序且无正当理由的情况下直接将李某移出工作群并单方辞退。李某向劳动人事争议仲裁委员会申请仲裁，请求裁决公司支付未签劳动合同二倍工资差额及违法解除劳动合同赔偿金（2N）。",
+    ),
 ];
 
 /// 🗄️ 证据凭证仓库 (真实法律票据与凭证文本，支持一键填入与复制质证)
-const EVIDENCE_REPOSITORY: [(&str, &str, &str, &str); 6] = [
+const EVIDENCE_REPOSITORY: [(&str, &str, &str, &str); 8] = [
     (
         "📜 规范借据原件 (借条)",
         "书证 · 借贷合意",
@@ -77,6 +85,18 @@ const EVIDENCE_REPOSITORY: [(&str, &str, &str, &str); 6] = [
         "反面测试凭证！银行回单附言赫然标注'合伙投资项目启动资金'，证明款项非民间借贷，支持被告抗辩。",
         "【证据五：工商银行电子回单文本（反面抗辩证据）】\n中国工商银行 网上银行电子回单\n回单编号：20230510-ICBC-99182301\n付款人：李四      收款人：张三\n转账金额：￥200,000.00元（人民币贰拾万元整）\n转账时间：2023-05-10 16:10:00\n转账用途/附言：共同合伙投资项目启动资金\n交易状态：转账成功\n\n被告据此抗辩：双方实际系合伙投资合作关系，该20万元系投资款而非借款，原告以民间借贷为由起诉无事实与法律依据，请求驳回原告全部诉讼请求。",
     ),
+    (
+        "🏗️ 建设工程结算审核书 (工程竣工与款项核算)",
+        "书证 · 工程结算核验",
+        "载明项目名称、五方联合竣工验收备案、审定总造价及发承包三方签字盖章，证明工程质量合格且欠付款项真实确定。",
+        "【证据六：建设工程结算协议与审核书文本】\n工程名称：万成阳光里商业中心主体结构工程\n发包人（建设单位）：海蓝置业有限公司\n总承包人（施工单位）：中建天成建设工程有限公司\n实际施工人：王建国（身份证号：420106197508123456）\n工程质量核验：涉案主体工程已于2023年11月20日组织五方竣工验收合格，备案表编号：JG-2023-W108，已正式交付使用。\n结算审定总造价：人民币 18,500,000.00元\n欠付工程尾款：人民币 3,300,000.00元（其中分包对应王建国实际施工班组未结款为 1,200,000.00元；发包人海蓝置业尚欠总承包人 1,500,000.00元）\n发包人代表签字（盖章）：张海蓝（海蓝置业公章）\n总承包人代表签字（盖章）：刘中建（中建天成项目专用章）\n实际施工人签字：王建国\n签署日期：2024年1月15日",
+    ),
+    (
+        "💼 考勤/工资流水/辞退通知 (劳动关系与违法解除)",
+        "组合凭证 · 劳动关系与违法辞退",
+        "银行代发工资流水、工作日考勤记录公证书、公司单方辞退通知微信/邮件，证明事实劳动关系及违法解除赔偿事实。",
+        "【证据七：劳动关系存续与违法单方解除凭证文本】\n1. 《招商银行个人账户交易明细》（薪资代发）：\n   户名：李某，账号：6214 8302 **** 9912。2023年7月至2024年4月每月10日均有北京领航未来科技有限公司转账￥15,000.00元，摘要“职工月度薪资代发”。\n2. 《钉钉打卡考勤与审批流公证书》：\n   李某自2023年6月1日至2024年4月15日工作日打卡率达99%，并在研发工作群中持续接收审批指令。\n3. 《单方辞退通知与踢出工作群记录》：\n   2024年4月15日HR主管通知：“即日起解除劳动关系并移交权限”，未履行提前30日通知及征求工会意见法定程序，属于违法解除劳动合同。",
+    ),
 ];
 
 /// 🎭 多轮演练剧本 (结构化多轮攻防质证脚本，支持分步骤一键填入与复制)
@@ -87,7 +107,7 @@ struct MultiTurnScenario {
     steps: &'static [(&'static str, &'static str, &'static str)],
 }
 
-const MULTI_TURN_SCENARIOS: [MultiTurnScenario; 3] = [
+const MULTI_TURN_SCENARIOS: [MultiTurnScenario; 5] = [
     MultiTurnScenario {
         title: "民间借贷 · 借款否认与借据/流水反击",
         tag: "经典三轮 · 事实查明闭环",
@@ -144,6 +164,40 @@ const MULTI_TURN_SCENARIOS: [MultiTurnScenario; 3] = [
             ),
         ],
     },
+    MultiTurnScenario {
+        title: "建设工程 · 实际施工人突破相对性追索",
+        tag: "建设工程 · 相对性突破与质量折价",
+        outcome: "第1轮起诉挂靠追索工程款 → 第2轮出具五方竣工验收与三方结算审核书锁定发包人欠款，法官支持发包人在欠付款范围内承担直接清偿责任。",
+        steps: &[
+            (
+                "第 1 轮：实际施工人主张总包与发包人付款",
+                "王某挂靠总包承建涉案主体工程，工程已竣工交付，起诉发包人直接付款。",
+                "原告实际施工人王建国挂靠某一级资质建工集团承建某商住楼主体结构工程。涉案工程已于2023年11月竣工验收合格并交付发包人使用。总承包建工集团尚欠原告工程款120万元，发包人尚欠总包建工集团工程款150万元。现王建国根据《最高人民法院关于审理建设工程施工合同纠纷案件适用法律问题的解释（一）》第四十三条规定起诉建工集团支付工程款，并请求发包人在欠付工程款范围内承担直接清偿责任。",
+            ),
+            (
+                "第 2 轮：出具工程结算审核单与竣工备案表",
+                "出示发包人、总包人与实际施工人三方结算单与五方竣工验收备案，锁定质量合格及欠付数额。",
+                "【原告补充提交建设工程竣工结算审核证明】\n1. 《工程质量五方竣工验收备案表》（编号：JG-2023-W108）：证明涉案商住楼主体工程已于2023年11月20日经发包、设计、施工、监理单位联合验收合格，工程已正式交付使用。\n2. 《工程结算审核协议》：发包人海蓝置业、总承包建工集团与原告王建国三方共同签字盖章，确认涉案工程审定总结算款1850万元，建工集团欠付原告120万元，且发包人尚欠建工集团工程尾款150万元未付。\n【请求】依据民法典第七百九十三条及建工司法解释（一）第四十三条，请求判决发包人在欠付工程款150万元限额内向原告直接清偿120万元工程款。",
+            ),
+        ],
+    },
+    MultiTurnScenario {
+        title: "劳动争议 · 未签合同二倍工资与违法辞退",
+        tag: "劳动争议 · 事实劳动关系与双倍差额",
+        outcome: "第1轮起诉未签合同双倍工资与违法辞退赔偿金 → 第2轮出具银行代发工资流水、考勤公证与辞退微信，法官依法全额支持仲裁诉求。",
+        steps: &[
+            (
+                "第 1 轮：劳动者申请仲裁主张二倍工资与2N赔偿",
+                "入职近1年未签书面合同，无故遭单方辞退，主张11个月二倍工资差额及违法解除赔偿金。",
+                "申请人李某于2023年6月1日入职被申请人某科技公司从事研发工作，月薪1.5万元，公司一直未与其签订书面劳动合同。2024年4月15日，公司在未提前通知且无任何法定过错理由的情况下，直接将李某移出工作群并单方通知辞退。李某向劳动人事争议仲裁委员会申请仲裁，请求裁决公司支付2023年7月至2024年4月未签劳动合同二倍工资差额15万元，以及违法解除劳动合同赔偿金（2N）3万元，并出具离职证明。",
+            ),
+            (
+                "第 2 轮：出具银行薪资代发明细与打卡审批公证",
+                "提交银行每月代发工资流水、钉钉工作打卡与HR辞退微信，证明事实劳动关系及违法辞退事实。",
+                "【申请人李某补充出示事实劳动关系与辞退凭证】\n1. 《招商银行账户交易明细清单》：2023年7月至2024年4月每月10日均收到被申请人转账汇款￥15,000.00元，转账附言统一载明为“职工月度薪资代发”。\n2. 《公证书·钉钉打卡考勤与工作任务审批流》：证实李某接受被申请人的劳动管理与考勤约束，日均打卡率达99%，持续履行研发工作职责。\n3. 《微信聊天记录与踢群截图》：HR主管王某明确告知“即日起解除劳动关系并移交权限”，未提供任何解除依据且未提前30天通知，亦未告知工会。\n证据确凿，事实清楚，请仲裁庭依法支持申请人全部仲裁请求。",
+            ),
+        ],
+    },
 ];
 
 fn new_legal_session_id() -> String {
@@ -173,7 +227,7 @@ pub fn LegalPage() -> impl IntoView {
     let (uploaded_file, set_uploaded_file) = create_signal(Option::<String>::None);
     let file_input_ref = create_node_ref::<leptos::html::Input>();
     let msg_id_counter = create_rw_signal(1usize);
-    let welcome = "您好，我是 **⚖️ 法律辩法智能体**。\n\n请描述您的民商事案情（目前支持 **民间借贷纠纷** 与 **买卖合同纠纷**），我将依次完成：\n\n1. 📋 客观事实提取与证据审查\n2. 🎯 法定构成要件与争议焦点（三段论）\n3. ⚔️ 原被告红蓝攻防推演\n4. 🛡️ 神经符号门禁（诉讼时效 / 4倍LPR利息上限 / 实践合同交付 / 主张自相矛盾）\n5. ⚖️ 法官心证评判与诉讼策略\n\n可点击右侧 **示例案情** 快速体验。".to_string();
+    let welcome = "您好，我是 **⚖️ 法律辩法智能体**。\n\n请描述您的民商事案情（目前已全面支持 **民间借贷纠纷**、**买卖合同纠纷**、**建设工程施工合同纠纷** 与 **劳动争议纠纷**），我将依次完成：\n\n1. 📋 客观事实提取与证据审查\n2. 🎯 法定构成要件与争议焦点（三段论）\n3. ⚔️ 原被告红蓝攻防推演\n4. 🛡️ 神经符号门禁（诉讼时效 / 4倍LPR利息上限 / 实践合同交付 / 主张自相矛盾）\n5. ⚖️ 法官心证评判与诉讼策略\n\n可点击右侧 **示例案情** 快速体验。".to_string();
     let messages = create_rw_signal(vec![(0usize, "ai".to_string(), create_rw_signal(welcome))]);
     let (loading, set_loading) = create_signal(false);
     let (status, set_status) = create_signal(String::from("待命：请输入案情"));
@@ -325,6 +379,136 @@ pub fn LegalPage() -> impl IntoView {
         s.chars().rev().take(8).collect::<String>().chars().rev().collect::<String>()
     };
 
+    let export_word_doc = move |_| {
+        let mut content_html = String::new();
+        let msgs = messages.get_untracked();
+        for (_id, sender, sig) in msgs {
+            let text = sig.get_untracked();
+            if text.trim().is_empty() {
+                continue;
+            }
+            if sender == "user" {
+                let escaped = text
+                    .replace('&', "&amp;")
+                    .replace('<', "&lt;")
+                    .replace('>', "&gt;")
+                    .replace('\n', "<br/>");
+                content_html.push_str(&format!(
+                    r#"<div style="margin: 18px 0; padding: 12px 16px; background: #fbf7ee; border-left: 5px solid #8a6d3b; border-radius: 4px;">
+                        <div style="font-weight: bold; color: #5c4322; margin-bottom: 6px; font-size: 13pt;">【当事人陈述与举证】</div>
+                        <div style="font-size: 12pt; line-height: 1.7; color: #222;">{}</div>
+                    </div>"#,
+                    escaped
+                ));
+            } else {
+                let rendered = render_markdown(&text);
+                content_html.push_str(&format!(
+                    r#"<div style="margin: 20px 0; padding: 14px 18px; background: #ffffff; border: 1px solid #e0ded9; border-radius: 4px;">
+                        <div style="font-weight: bold; color: #1f3d7a; margin-bottom: 8px; font-size: 13pt; border-bottom: 1px solid #eee; padding-bottom: 4px;">【智能合议裁判预判意见】</div>
+                        <div class="markdown-body" style="font-size: 12pt; line-height: 1.8; color: #222;">{}</div>
+                    </div>"#,
+                    rendered
+                ));
+            }
+        }
+
+        let sid = session_id.get_untracked();
+        let short_sid = session_short();
+        let html_doc = format!(
+            r#"<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+<head>
+<meta charset='utf-8'>
+<title>民商事法律辩法意见书与裁判预判报告</title>
+<style>
+body {{
+    font-family: '仿宋', 'FangSong', 'SimSun', serif;
+    font-size: 13pt;
+    line-height: 1.8;
+    margin: 40px 60px;
+    color: #111;
+}}
+h1 {{
+    font-family: '黑体', 'SimHei', sans-serif;
+    font-size: 22pt;
+    text-align: center;
+    margin-bottom: 6px;
+    color: #1a1a1a;
+}}
+.subtitle {{
+    text-align: center;
+    font-size: 12pt;
+    color: #666;
+    margin-bottom: 24px;
+}}
+.meta-card {{
+    border: 1px solid #c8b99d;
+    background: #fdfcf9;
+    padding: 12px 18px;
+    margin-bottom: 25px;
+    font-size: 11pt;
+    line-height: 1.6;
+}}
+table {{
+    border-collapse: collapse;
+    width: 100%;
+    margin: 15px 0;
+}}
+th, td {{
+    border: 1px solid #999;
+    padding: 6px 10px;
+    text-align: left;
+    font-size: 11pt;
+}}
+th {{
+    background: #f0ede5;
+    font-weight: bold;
+}}
+blockquote {{
+    border-left: 4px solid #8a6d3b;
+    margin: 10px 0;
+    padding: 6px 12px;
+    background: #f9f8f4;
+}}
+</style>
+</head>
+<body>
+<h1>民商事法律辩法意见书与裁判预判报告</h1>
+<div class="subtitle">三段论演绎推理 · 法定构成要件核验 · 红蓝攻防推演 · 神经符号法理门禁</div>
+<div class="meta-card">
+    <p style="margin: 3px 0;"><b>案卷会话编号：</b> {}</p>
+    <p style="margin: 3px 0;"><b>合议推演引擎：</b> Argus Legal Dialectic Agent (民商事诉讼专长版)</p>
+</div>
+<hr style="border: none; border-top: 2px solid #8a6d3b; margin: 20px 0;"/>
+<div>{}</div>
+<hr style="border: none; border-top: 1px solid #ccc; margin: 30px 0 10px 0;"/>
+<div style="font-size: 10pt; color: #888; text-align: center;">
+    本报告由 Argus 智能法律推理系统基于当事人主张陈述、抗辩意见及客观物证自动合议推演生成，供民商事诉讼准备与裁判推演参考。
+</div>
+</body>
+</html>"#,
+            sid,
+            content_html
+        );
+
+        let filename = format!("民商事裁判意见书_{}.doc", short_sid);
+        let script = format!(
+            r#"(function() {{
+                const blob = new Blob([{}], {{ type: 'application/msword;charset=utf-8' }});
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = {};
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }})()"#,
+            serde_json::to_string(&html_doc).unwrap_or_default(),
+            serde_json::to_string(&filename).unwrap_or_default(),
+        );
+        let _ = js_sys::eval(&script);
+    };
+
     view! {
         <div class="page-container" style="background: #f5f3ee; padding: 24px; height: 100%; display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden;">
             // ---------- 头部 ----------
@@ -348,6 +532,12 @@ pub fn LegalPage() -> impl IntoView {
                     <div style="font-size: 13px; color: #595959; background: #fff; border: 1px solid #d9d9d9; padding: 4px 12px; border-radius: 16px;">
                         "Tokens: " {move || total_tokens.get()}
                     </div>
+                    <button
+                        type="button"
+                        on:click=export_word_doc
+                        style="background: #ffffff; color: #8a6d3b; border: 1px solid #8a6d3b; padding: 6px 14px; border-radius: 6px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 4px;"
+                        title="将当前案件合议意见书及辩法推演记录导出为 Word 裁判意见书文档 (.doc)"
+                    >"📥 导出裁判意见书 (Word)"</button>
                     <button
                         type="button"
                         on:click=reset_case
