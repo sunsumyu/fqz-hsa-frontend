@@ -19,6 +19,15 @@ const STAGES: [(&str, &str); 5] = [
     ("⚖️", "法官心证"),
 ];
 
+/// 业务人群角色身份与功能模式定义
+const USER_ROLES: [(&str, &str, &str, &str); 5] = [
+    ("judge", "⚖️ 中立法官", "中立裁判 · 要件核验 · 类案裁判心证", "#8a6d3b"),
+    ("plaintiff", "⚔️ 原告律师", "诉求进攻 · 强化请求权 · 保全索赔", "#389e0d"),
+    ("defendant", "🛡️ 被告律师", "防御反击 · 证据挑刺 · 时效狙击", "#cf1322"),
+    ("corporate", "🏢 企业法务", "追偿风控 · 成本收益 · 催款律师函", "#722ed1"),
+    ("citizen", "🤝 大众维权", "通俗维权 · 白话解答 · 避坑指引", "#0958d9"),
+];
+
 /// 示例案情
 const SAMPLE_CASES: [(&str, &str); 6] = [
     (
@@ -370,6 +379,7 @@ pub fn LegalPage() -> impl IntoView {
     let (sidebar_tab, set_sidebar_tab) = create_signal(2usize); // 默认打开 2: 🎭 多轮演练剧本
     let (copied_key, set_copied_key) = create_signal(String::new());
     let (fee_amount, set_fee_amount) = create_signal(200_000.0f64);
+    let (user_role, set_user_role) = create_signal("judge".to_string());
 
     let do_copy = move |key: String, text: &'static str| {
         let script = format!("navigator.clipboard.writeText({})", serde_json::to_string(text).unwrap_or_default());
@@ -416,10 +426,24 @@ pub fn LegalPage() -> impl IntoView {
         request_animation_frame(move || scroll_to_bottom());
 
         let sid = session_id.get_untracked();
+        let role = user_role.get_untracked();
+        let role_prefix = match role.as_str() {
+            "plaintiff" => "【身份：原告律师】\n",
+            "defendant" => "【身份：被告律师】\n",
+            "corporate" => "【身份：企业法务】\n",
+            "citizen" => "【身份：大众维权】\n",
+            _ => "【身份：法官审判】\n",
+        };
+        let outgoing_text = if text.contains("【身份：") || text.contains("【角色：") {
+            text.clone()
+        } else {
+            format!("{}{}", role_prefix, text)
+        };
+
         spawn_local(async move {
             use futures::StreamExt;
             match crate::api::client::post_chat_stream_with_session(
-                &text,
+                &outgoing_text,
                 Some(LEGAL_MODEL_ID.to_string()),
                 &sid,
             )
@@ -830,6 +854,49 @@ blockquote {{
                         </div>
                     }
                 }).collect_view()}
+            </div>
+
+            // ---------- 业务人群角色身份与功能模式切换栏 ----------
+            <div style="background: #ffffff; border: 1px solid #e8e8e8; border-radius: 10px; padding: 8px 14px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 1px 4px rgba(0,0,0,0.03);">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 12px; font-weight: 700; color: #595959; white-space: nowrap;">
+                        "🎭 业务角色视角："
+                    </span>
+                    <div style="display: flex; background: #f5f3ee; border-radius: 8px; padding: 2px; gap: 4px;">
+                        {USER_ROLES.iter().map(|(r_key, r_name, r_desc, r_color)| {
+                            let key = *r_key;
+                            let name = *r_name;
+                            let desc = *r_desc;
+                            let color = *r_color;
+                            view! {
+                                <button
+                                    type="button"
+                                    on:click=move |_| set_user_role.set(key.to_string())
+                                    style=move || {
+                                        let active = user_role.get() == key;
+                                        let bg = if active { "#ffffff" } else { "transparent" };
+                                        let text_color = if active { color } else { "#595959" };
+                                        let font_w = if active { "700" } else { "500" };
+                                        let shadow = if active { "0 1px 3px rgba(0,0,0,0.1)" } else { "none" };
+                                        format!("border: none; background: {bg}; color: {text_color}; font-weight: {font_w}; font-size: 12px; padding: 5px 12px; border-radius: 6px; cursor: pointer; box-shadow: {shadow}; transition: all .2s; white-space: nowrap;")
+                                    }
+                                    title=desc
+                                >
+                                    {name}
+                                </button>
+                            }
+                        }).collect_view()}
+                    </div>
+                </div>
+
+                <div style="font-size: 12px; color: #8a6d3b; background: #fffbe6; border: 1px solid #ffe58f; padding: 3px 12px; border-radius: 6px; display: flex; align-items: center; gap: 4px;">
+                    {move || {
+                        let cur = user_role.get();
+                        let found = USER_ROLES.iter().find(|(k, _, _, _)| *k == cur);
+                        let desc = found.map(|(_, _, d, _)| *d).unwrap_or("中立裁判 · 要件核验");
+                        format!("当前视角输出导向：{}", desc)
+                    }}
+                </div>
             </div>
 
             // ---------- 主体 ----------
