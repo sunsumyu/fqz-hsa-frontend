@@ -220,6 +220,139 @@ fn stage_index_of(status: &str) -> Option<usize> {
     }
 }
 
+/// 依据《诉讼费用交纳办法》第13、14条阶梯累计费率测算诉讼费与保全费
+fn calc_litigation_fees(amount: f64) -> (f64, f64, f64, f64) {
+    if amount <= 0.0 {
+        return (0.0, 0.0, 0.0, 0.0);
+    }
+    // 1. 案件受理费 (《诉讼费用交纳办法》第13条第1项)
+    let acceptance_fee = if amount <= 10_000.0 {
+        50.0
+    } else if amount <= 100_000.0 {
+        50.0 + (amount - 10_000.0) * 0.025
+    } else if amount <= 200_000.0 {
+        2_300.0 + (amount - 100_000.0) * 0.02
+    } else if amount <= 500_000.0 {
+        4_300.0 + (amount - 200_000.0) * 0.015
+    } else if amount <= 1_000_000.0 {
+        8_800.0 + (amount - 500_000.0) * 0.01
+    } else if amount <= 2_000_000.0 {
+        13_800.0 + (amount - 1_000_000.0) * 0.009
+    } else if amount <= 5_000_000.0 {
+        22_800.0 + (amount - 2_000_000.0) * 0.008
+    } else if amount <= 10_000_000.0 {
+        46_800.0 + (amount - 5_000_000.0) * 0.007
+    } else if amount <= 20_000_000.0 {
+        81_800.0 + (amount - 10_000_000.0) * 0.006
+    } else {
+        141_800.0 + (amount - 20_000_000.0) * 0.005
+    };
+
+    let summary_fee = acceptance_fee / 2.0;
+
+    // 2. 财产保全申请费 (第14条第2项, 封顶5000元)
+    let preservation_fee = if amount <= 1_000.0 {
+        30.0
+    } else if amount <= 100_000.0 {
+        30.0 + (amount - 1_000.0) * 0.01
+    } else {
+        let f = 30.0 + 990.0 + (amount - 100_000.0) * 0.005;
+        if f > 5_000.0 { 5_000.0 } else { f }
+    };
+
+    // 3. 执行申请费 (第14条第1项)
+    let execution_fee = if amount <= 10_000.0 {
+        50.0
+    } else if amount <= 500_000.0 {
+        50.0 + (amount - 10_000.0) * 0.015
+    } else if amount <= 5_000_000.0 {
+        7_400.0 + (amount - 500_000.0) * 0.01
+    } else if amount <= 10_000_000.0 {
+        52_400.0 + (amount - 5_000_000.0) * 0.005
+    } else {
+        77_400.0 + (amount - 10_000_000.0) * 0.001
+    };
+
+    (acceptance_fee, summary_fee, preservation_fee, execution_fee)
+}
+
+fn download_word_doc(filename: &str, title: &str, body_html: &str) {
+    let html_doc = format!(
+        r#"<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+<head>
+<meta charset='utf-8'>
+<title>{}</title>
+<style>
+body {{
+    font-family: '仿宋', 'FangSong', 'SimSun', serif;
+    font-size: 14pt;
+    line-height: 1.8;
+    margin: 40px 60px;
+    color: #111;
+}}
+h1 {{
+    font-family: '黑体', 'SimHei', sans-serif;
+    font-size: 22pt;
+    text-align: center;
+    margin-bottom: 24px;
+    color: #1a1a1a;
+}}
+h2 {{
+    font-family: '黑体', 'SimHei', sans-serif;
+    font-size: 15pt;
+    margin-top: 24px;
+    margin-bottom: 8px;
+    color: #3b2f1e;
+}}
+table {{
+    border-collapse: collapse;
+    width: 100%;
+    margin: 15px 0;
+}}
+th, td {{
+    border: 1px solid #444;
+    padding: 8px 12px;
+    text-align: left;
+    font-size: 11pt;
+}}
+th {{
+    background: #f0ede5;
+    font-weight: bold;
+}}
+.sign-box {{
+    margin-top: 50px;
+    text-align: right;
+    line-height: 2.2;
+    font-size: 14pt;
+}}
+</style>
+</head>
+<body>
+<h1>{}</h1>
+{}
+</body>
+</html>"#,
+        title, title, body_html
+    );
+
+    let script = format!(
+        r#"(function() {{
+            const blob = new Blob([{}], {{ type: 'application/msword;charset=utf-8' }});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = {};
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }})()"#,
+        serde_json::to_string(&html_doc).unwrap_or_default(),
+        serde_json::to_string(filename).unwrap_or_default(),
+    );
+    let _ = js_sys::eval(&script);
+}
+
 #[component]
 pub fn LegalPage() -> impl IntoView {
     let session_id = create_rw_signal(new_legal_session_id());
@@ -236,6 +369,7 @@ pub fn LegalPage() -> impl IntoView {
     let (total_tokens, set_total_tokens) = create_signal(0usize);
     let (sidebar_tab, set_sidebar_tab) = create_signal(2usize); // 默认打开 2: 🎭 多轮演练剧本
     let (copied_key, set_copied_key) = create_signal(String::new());
+    let (fee_amount, set_fee_amount) = create_signal(200_000.0f64);
 
     let do_copy = move |key: String, text: &'static str| {
         let script = format!("navigator.clipboard.writeText({})", serde_json::to_string(text).unwrap_or_default());
@@ -509,6 +643,133 @@ blockquote {{
         let _ = js_sys::eval(&script);
     };
 
+    let export_complaint = move |_| {
+        let (fee_acc, _, fee_pres, _) = calc_litigation_fees(fee_amount.get());
+        let body = format!(
+            r#"<div style="margin-bottom: 15px;">
+<p><b>原告：</b>【出借人/卖方/实际施工人/劳动者姓名】，身份证号：110101XXXXXXXXXXXX，住所地：北京市朝阳区XX路XX号，联系电话：138XXXXXXXX。</p>
+<p><b>被告：</b>【借款人/买方/总包方/用人单位名称】，统一社会信用代码/身份证号：911101XXXXXXXXXX，住所地：北京市海淀区XX大厦XX室，法定代表人：张三，联系电话：139XXXXXXXX。</p>
+</div>
+
+<h2>诉讼请求：</h2>
+<ol style="line-height: 2.0;">
+    <li>判令被告立即向原告清偿款项本金共计人民币 <b>￥{:.2}元</b>（大写：人民币贰拾万元整）；</li>
+    <li>判令被告按合同约定（或按同期全国银行间同业拆借中心公布的一年期LPR标准）支付自逾期之日起至实际清偿之日止的逾期利息/违约金；</li>
+    <li>判令被告承担本案全部诉讼费用（预估案件受理费 <b>￥{:.2}元</b>，财产保全申请费 <b>￥{:.2}元</b>）。</li>
+</ol>
+
+<h2>事实与理由：</h2>
+<p style="text-indent: 2em;">双方于【签订日期】订立书面合同，原告已全面履行合同义务，被告无正当理由拖欠款项未付。双方债权债务关系明确，有客观书面凭证及银行往来明细相互印证。现原告多次催讨未果，依据《中华人民共和国民法典》及《中华人民共和国民事诉讼法》相关规定，特向贵院提起诉讼，望判如所请。</p>
+
+<h2>证据清单：</h2>
+<table>
+    <tr><th>序号</th><th>证据名称</th><th>证据类型</th><th>证明目的</th></tr>
+    <tr><td>1</td><td>书面协议 / 借据 / 合同文本原件</td><td>书证</td><td>证明双方权利义务及合意成立</td></tr>
+    <tr><td>2</td><td>银行网银转账电子回单 / 发票</td><td>电子数据</td><td>证明款项交付或货物已完全履行</td></tr>
+    <tr><td>3</td><td>微信催款对账记录公证书</td><td>电子数据</td><td>证明债权确定且诉讼时效法定中断</td></tr>
+</table>
+
+<p style="margin-top: 30px;">此致</p>
+<p><b>北京市朝阳区人民法院</b></p>
+
+<div class="sign-box">
+    <p>具状人（签字捺印/盖章）：__________________</p>
+    <p>日期：2026年 ____ 月 ____ 日</p>
+</div>"#,
+            fee_amount.get(),
+            fee_acc,
+            fee_pres
+        );
+        download_word_doc("民事起诉状_规范范本.doc", "民 事 起 诉 状", &body);
+    };
+
+    let export_defense = move |_| {
+        let body = r#"<div style="margin-bottom: 15px;">
+<p><b>答辩人（原审被告）：</b>【借款人/买受人/总包人/用人单位姓名或名称】</p>
+<p><b>被答辩人（原审原告）：</b>【出借人/出卖人/实际施工人/劳动者姓名或名称】</p>
+</div>
+
+<p style="text-indent: 2em; margin-top: 15px;">答辩人因被答辩人起诉民商事合同纠纷一案，现依法提出答辩意见如下：</p>
+
+<h2>答辩请求：</h2>
+<p style="font-weight: bold; line-height: 2.0;">依法裁定驳回被答辩人对答辩人的全部诉讼请求，并判令被答辩人承担本案全部诉讼费用。</p>
+
+<h2>事实与理由：</h2>
+<ol style="line-height: 2.0;">
+    <li><b>基础法律关系不成立：</b>双方往来款项系合伙投资款或往来货款抵扣，并不具备民间借贷之真实合意，被答辩人以借款为由主张权利缺乏事实依据；</li>
+    <li><b>诉讼时效已届满：</b>被答辩人主张的债权已超过法定三年普通诉讼时效期间，且不存在法定诉讼时效中断事由，答辩人依法享有诉讼时效抗辩权；</li>
+    <li><b>违约金及利息过高：</b>被答辩人主张的利息及违约金严重超过合同成立时一年期LPR四倍法定保护上限，超出部分依法不受司法保护。</li>
+</ol>
+
+<p style="margin-top: 30px;">此致</p>
+<p><b>北京市朝阳区人民法院</b></p>
+
+<div class="sign-box">
+    <p>答辩人（签字捺印/盖章）：__________________</p>
+    <p>日期：2026年 ____ 月 ____ 日</p>
+</div>"#;
+        download_word_doc("民事答辩状_规范范本.doc", "民 事 答 辩 状", body);
+    };
+
+    let export_evidence_catalog = move |_| {
+        let body = r#"<p><b>案由：</b>民商事诉讼纠纷   <b>提交方：</b>原告方 / 被告方</p>
+<table>
+    <tr>
+        <th style="width: 8%;">序号</th>
+        <th style="width: 25%;">证据名称</th>
+        <th style="width: 12%;">证据形式</th>
+        <th style="width: 8%;">页数</th>
+        <th style="width: 32%;">证明目的</th>
+        <th style="width: 15%;">原件核验情况</th>
+    </tr>
+    <tr>
+        <td>1</td>
+        <td>《借款协议》及借据原件</td>
+        <td>书证原件</td>
+        <td>2页</td>
+        <td>证明双方民间借贷合意成立，借款金额大写贰拾万元整，约定年利率12%</td>
+        <td>已当庭出示原件供核对</td>
+    </tr>
+    <tr>
+        <td>2</td>
+        <td>银行网上银行转账电子回单</td>
+        <td>电子数据</td>
+        <td>1页</td>
+        <td>证明出借人款项已全额交付至借款人账户，附言注明借款交付，实践合同生效</td>
+        <td>电子回单经银行网银验真</td>
+    </tr>
+    <tr>
+        <td>3</td>
+        <td>公证微信催款对账聊天记录</td>
+        <td>电子数据公证</td>
+        <td>4页</td>
+        <td>证明出借人到期主张权利，借款人自认债务并请求宽限，发生法定诉讼时效中断</td>
+        <td>经公证书原本在卷佐证</td>
+    </tr>
+    <tr>
+        <td>4</td>
+        <td>物资送货验收签收单</td>
+        <td>书证原件</td>
+        <td>1页</td>
+        <td>证明供货方已完全履行交付义务，项目部经办人签名盖章确认验收合格入库</td>
+        <td>持有签字盖章原件</td>
+    </tr>
+</table>
+
+<h2>质证三性指引原则：</h2>
+<ol style="line-height: 1.8;">
+    <li><b>真实性：</b>审查载体是否客观存在，印章签名是否伪造，电子数据是否被篡改或截断；</li>
+    <li><b>合法性：</b>审查取证途径是否侵害他人合法权益或违反法律强制性规定；</li>
+    <li><b>关联性：</b>审查证据与待证案件事实（权利发生、变更或消灭）之间是否存在因果联系。</li>
+</ol>
+
+<div class="sign-box">
+    <p>举证人（签名盖章）：__________________</p>
+    <p>日期：2026年 ____ 月 ____ 日</p>
+</div>"#;
+        download_word_doc("证据目录与质证意见书_范本.doc", "民事诉讼证据目录与质证意见书", body);
+    };
+
     view! {
         <div class="page-container" style="background: #f5f3ee; padding: 24px; height: 100%; display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden;">
             // ---------- 头部 ----------
@@ -734,9 +995,9 @@ blockquote {{
                                     let bg = if active { "#ffffff" } else { "transparent" };
                                     let color = if active { "#3b2f1e" } else { "#8a6d3b" };
                                     let shadow = if active { "0 1px 4px rgba(0,0,0,0.08)" } else { "none" };
-                                    format!("flex: 1; padding: 6px 0; border: none; border-radius: 6px; background: {bg}; color: {color}; font-weight: 700; font-size: 12px; cursor: pointer; box-shadow: {shadow}; transition: all .2s;")
+                                    format!("flex: 1; padding: 6px 0; border: none; border-radius: 6px; background: {bg}; color: {color}; font-weight: 700; font-size: 11px; cursor: pointer; box-shadow: {shadow}; transition: all .2s;")
                                 }
-                            >"📂 示例案情"</button>
+                            >"📂 示例"</button>
                             <button
                                 type="button"
                                 on:click=move |_| set_sidebar_tab.set(1)
@@ -745,9 +1006,9 @@ blockquote {{
                                     let bg = if active { "#ffffff" } else { "transparent" };
                                     let color = if active { "#3b2f1e" } else { "#8a6d3b" };
                                     let shadow = if active { "0 1px 4px rgba(0,0,0,0.08)" } else { "none" };
-                                    format!("flex: 1; padding: 6px 0; border: none; border-radius: 6px; background: {bg}; color: {color}; font-weight: 700; font-size: 12px; cursor: pointer; box-shadow: {shadow}; transition: all .2s;")
+                                    format!("flex: 1; padding: 6px 0; border: none; border-radius: 6px; background: {bg}; color: {color}; font-weight: 700; font-size: 11px; cursor: pointer; box-shadow: {shadow}; transition: all .2s;")
                                 }
-                            >"🗄️ 证据仓库"</button>
+                            >"🗄️ 凭证"</button>
                             <button
                                 type="button"
                                 on:click=move |_| set_sidebar_tab.set(2)
@@ -756,9 +1017,20 @@ blockquote {{
                                     let bg = if active { "#ffffff" } else { "transparent" };
                                     let color = if active { "#722ed1" } else { "#8a6d3b" };
                                     let shadow = if active { "0 1px 4px rgba(0,0,0,0.08)" } else { "none" };
-                                    format!("flex: 1; padding: 6px 0; border: none; border-radius: 6px; background: {bg}; color: {color}; font-weight: 700; font-size: 12px; cursor: pointer; box-shadow: {shadow}; transition: all .2s;")
+                                    format!("flex: 1; padding: 6px 0; border: none; border-radius: 6px; background: {bg}; color: {color}; font-weight: 700; font-size: 11px; cursor: pointer; box-shadow: {shadow}; transition: all .2s;")
                                 }
-                            >"🎭 多轮剧本"</button>
+                            >"🎭 剧本"</button>
+                            <button
+                                type="button"
+                                on:click=move |_| set_sidebar_tab.set(3)
+                                style=move || {
+                                    let active = sidebar_tab.get() == 3;
+                                    let bg = if active { "#ffffff" } else { "transparent" };
+                                    let color = if active { "#0958d9" } else { "#8a6d3b" };
+                                    let shadow = if active { "0 1px 4px rgba(0,0,0,0.08)" } else { "none" };
+                                    format!("flex: 1; padding: 6px 0; border: none; border-radius: 6px; background: {bg}; color: {color}; font-weight: 700; font-size: 11px; cursor: pointer; box-shadow: {shadow}; transition: all .2s;")
+                                }
+                            >"🛠️ 工具"</button>
                         </div>
 
                         // TAB 0: 示例案情
@@ -888,6 +1160,125 @@ blockquote {{
                                     }
                                 }).collect_view()}
                             </div>
+                        })}
+
+                        // TAB 3: 🛠️ 诉讼工具箱 (诉讼费/保全费试算与文书一键生成)
+                        {move || (sidebar_tab.get() == 3).then(|| {
+                            let (fee_acc, fee_sum, fee_pres, fee_exec) = calc_litigation_fees(fee_amount.get());
+                            view! {
+                                <div>
+                                    <div style="font-size: 12px; color: #0958d9; background: #e6f4ff; border: 1px solid #91caff; border-radius: 6px; padding: 8px 10px; margin-bottom: 12px; line-height: 1.5;">
+                                        "🛠️ 诉讼实战工具箱：诉讼费与财产保全费智能测算，以及符合最高院司法规范的诉讼文书一键导出。"
+                                    </div>
+
+                                    // ---------- 诉讼费/保全费试算卡片 ----------
+                                    <div style="border: 1px solid #ede4d3; background: #fbfaf7; border-radius: 8px; padding: 12px; margin-bottom: 14px;">
+                                        <div style="font-size: 13px; font-weight: 700; color: #3b2f1e; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;">
+                                            <span>"💰 诉讼与保全费用测算"</span>
+                                            <span style="font-size: 11px; color: #8a6d3b; background: #fffbe6; padding: 2px 6px; border-radius: 4px;">"《诉费办法》第13/14条"</span>
+                                        </div>
+
+                                        <div style="margin-bottom: 8px;">
+                                            <label style="font-size: 11px; color: #595959; display: block; margin-bottom: 4px;">"涉案争议标的金额 (元)："</label>
+                                            <input
+                                                type="number"
+                                                step="10000"
+                                                min="0"
+                                                prop:value=move || fee_amount.get()
+                                                on:input=move |e| {
+                                                    if let Ok(v) = event_target_value(&e).parse::<f64>() {
+                                                        set_fee_amount.set(v);
+                                                    }
+                                                }
+                                                style="width: 100%; box-sizing: border-box; padding: 6px 10px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 13px; font-weight: 600; color: #262626;"
+                                            />
+                                        </div>
+
+                                        // 快捷预设按钮
+                                        <div style="display: flex; gap: 4px; margin-bottom: 10px;">
+                                            {[50_000.0, 200_000.0, 500_000.0, 1_000_000.0, 5_000_000.0].iter().map(|&amt| {
+                                                let label = format!("{}万", (amt / 10000.0) as u64);
+                                                view! {
+                                                    <button
+                                                        type="button"
+                                                        on:click=move |_| set_fee_amount.set(amt)
+                                                        style="flex: 1; padding: 2px 0; background: #fff; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 10px; color: #595959; cursor: pointer;"
+                                                    >
+                                                        {label}
+                                                    </button>
+                                                }
+                                            }).collect_view()}
+                                        </div>
+
+                                        // 费用结果展示面板
+                                        <div style="background: #ffffff; border: 1px solid #e8e8e8; border-radius: 6px; padding: 8px 10px; font-size: 12px; line-height: 1.8;">
+                                            <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed #f0f0f0; padding-bottom: 4px;">
+                                                <span style="color: #595959;">"案件受理费 (普通程序):"</span>
+                                                <b style="color: #cf1322;">"￥" {format!("{:.2}", fee_acc)} "元"</b>
+                                            </div>
+                                            <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed #f0f0f0; padding: 4px 0;">
+                                                <span style="color: #595959;">"简易程序/调解 (减半):"</span>
+                                                <b style="color: #389e0d;">"￥" {format!("{:.2}", fee_sum)} "元"</b>
+                                            </div>
+                                            <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed #f0f0f0; padding: 4px 0;">
+                                                <span style="color: #595959;">"财产保全申请费:"</span>
+                                                <b style="color: #0958d9;">"￥" {format!("{:.2}", fee_pres)} "元"</b>
+                                            </div>
+                                            <div style="display: flex; justify-content: space-between; padding-top: 4px;">
+                                                <span style="color: #595959;">"执行申请费 (执行时收):"</span>
+                                                <b style="color: #8c8c8c;">"￥" {format!("{:.2}", fee_exec)} "元"</b>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    // ---------- 诉讼文书一键导出 ----------
+                                    <div style="border: 1px solid #ede4d3; background: #fbfaf7; border-radius: 8px; padding: 12px; margin-bottom: 14px;">
+                                        <div style="font-size: 13px; font-weight: 700; color: #3b2f1e; margin-bottom: 6px;">
+                                            "📑 诉讼文书规范一键套打"
+                                        </div>
+                                        <div style="font-size: 11px; color: #8c8c8c; margin-bottom: 10px;">
+                                            "自动带入标的额与法庭证据要件，直接下载规范 Word 文档 (.doc)："
+                                        </div>
+
+                                        <div style="display: flex; flex-direction: column; gap: 8px;">
+                                            <button
+                                                type="button"
+                                                on:click=export_complaint
+                                                style="display: flex; justify-content: space-between; align-items: center; background: #ffffff; border: 1px solid #b7eb8f; padding: 8px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #389e0d; cursor: pointer;"
+                                            >
+                                                <span>"📥 导出《民事起诉状》(规范范本)"</span>
+                                                <span style="font-size: 11px; font-weight: normal; color: #8c8c8c;">".doc 格式"</span>
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                on:click=export_defense
+                                                style="display: flex; justify-content: space-between; align-items: center; background: #ffffff; border: 1px solid #ffa39e; padding: 8px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #cf1322; cursor: pointer;"
+                                            >
+                                                <span>"📥 导出《民事答辩状》(规范范本)"</span>
+                                                <span style="font-size: 11px; font-weight: normal; color: #8c8c8c;">".doc 格式"</span>
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                on:click=export_evidence_catalog
+                                                style="display: flex; justify-content: space-between; align-items: center; background: #ffffff; border: 1px solid #91caff; padding: 8px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #0958d9; cursor: pointer;"
+                                            >
+                                                <span>"📥 导出《证据目录及质证意见书》"</span>
+                                                <span style="font-size: 11px; font-weight: normal; color: #8c8c8c;">".doc 格式"</span>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    // ---------- 立案管辖权法定指引 ----------
+                                    <div style="background: #ffffff; border: 1px solid #e8e8e8; border-radius: 8px; padding: 10px 12px; font-size: 11px; color: #595959; line-height: 1.6;">
+                                        <div style="font-weight: 700; color: #3b2f1e; margin-bottom: 4px;">"🏛️ 法定管辖法院速查指引"</div>
+                                        <div>"• <b>合同纠纷：</b>被告住所地或合同履行地基层法院（民诉法第24条）"</div>
+                                        <div>"• <b>建设工程：</b>不动产所在地法院专属管辖（民诉法解释第28条）"</div>
+                                        <div>"• <b>劳动争议：</b>用人单位住所地/劳动合同履行地仲裁委先行仲裁"</div>
+                                    </div>
+                                </div>
+                            }
                         })}
                     </div>
 
