@@ -19,7 +19,75 @@ const STAGES: [(&str, &str); 5] = [
     ("⚖️", "法官心证"),
 ];
 
-/// 业务人群角色身份与功能模式定义
+/// 🏛️ 法律 Agent 四大核心业务功能模式
+const FUNCTIONAL_MODES: [(&str, &str, &str, &str); 4] = [
+    ("dialectic", "⚖️ 诉讼辩法推演", "5阶段法庭审理三段论 · 事实证据审查 · 红蓝攻防 · 神经符号门禁 · 法官终审心证", "#8a6d3b"),
+    ("contract_review", "🔍 合同智能审查", "逐条合规排雷 · 违约责任失衡 · 4倍LPR与管辖陷阱排查 · 可替换Redline红线", "#0958d9"),
+    ("contract_draft", "📝 规范合同起草", "民法典规范合规 · 借条/租赁/买卖/劳动合同/正式催款律师函一键生成", "#389e0d"),
+    ("consultation", "💬 诉前协商咨询", "纠纷法律关系定性 · 阶梯式谈判话术 · 微信短信取证模板 · 司法确认零成本执行", "#722ed1"),
+];
+
+/// 合同审查专属案例
+const REVIEW_SAMPLE_CASES: [(&str, &str); 4] = [
+    (
+        "借款合同 · 36%高利与超额违约金",
+        "借款协议：甲方出借50万元给乙方，借期1年，约定年利率36%。若乙方逾期未归还，甲方有权按每日1%计付逾期违约金，并单方扣除全部履约保证金一概不退，双方发生争议由甲方指定住所地法院管辖。请审查本合同中的法律漏洞与违约金红线风险并提供Redline修订方案。",
+    ),
+    (
+        "房屋租赁 · 霸王免责与押金没收",
+        "商铺租赁协议：承租人中途提前退租的，出租人有权直接没收全部押金，且承租人须赔偿剩余2年租期全部未付租金；出租人有权因自身需要随时单方解除合同，承租人放弃一切抗辩权与索赔权。请对该条款进行效力诊断与Redline合规修改。",
+    ),
+    (
+        "买卖合同 · 验收异议缺失与管辖陷阱",
+        "工业品购销协议：供货方送货至买方仓库即视为交付合格；买方须在发票开具后3日内结清全款，逾期每日加收5‰滞纳金；因本协议产生争议，由供货方关联公司所在地（异地）仲裁委员会仲裁裁决。请排查买方风险并提出修订条款。",
+    ),
+    (
+        "建设工程 · 背靠背付款霸王条款",
+        "分包合同约定：总包方支付分包工程款以发包人实际向总包方足额划拨相应工程款为前提条件（背靠背条款）；若发包人未向总包方付款，分包人不得向总包方主张任何款项。请分析该条款法律效力并出具红线修改方案。",
+    ),
+];
+
+/// 合同起草专属模版需求
+const DRAFT_SAMPLE_CASES: [(&str, &str); 4] = [
+    (
+        "民间借贷 · 4倍LPR合规借据协议",
+        "请帮我起草一份正规民间借贷借款合同：出借人张三借给借款人李四现金20万元，借款期限1年，利息严格遵守国家法定4倍LPR保护红线，明确约定按期付息、违约金计算标准、守约方维权律师费承担与出借人所在地管辖法院。",
+    ),
+    (
+        "房屋租赁 · 住宅/商铺租赁合规范本",
+        "请起草一份房屋租赁合同：租期2年，月租金6000元，押一付三，明确水电气物业费交接确认、房屋损坏维修责任划分、法定6个月转租异议期及守约方维权成本承担条款。",
+    ),
+    (
+        "买卖供销 · 工业品采购合同",
+        "请起草一份机械设备采购供销合同：合同总价35万元，分阶段按预付款30%、货到初验合格付60%、质保金10%支付，明确7日外观验收异议期、质量保修期、逾期违约金与供货方所在地管辖。",
+    ),
+    (
+        "商事清收 · 正式催款律师函/告知函",
+        "请起草一份正式商事催收告知律师函：催告某建设工程公司于5个工作日内清偿拖欠的80万元材料款，若逾期我方将启动司法立案并同步申请诉前财产保全冻结其银行基本户及应收账款，追偿全部律师费与违约金。",
+    ),
+];
+
+/// 诉前咨询与协商专属场景
+const CONSULTATION_SAMPLE_CASES: [(&str, &str); 4] = [
+    (
+        "欠款追讨 · 借款即将满3年如何微信取证",
+        "朋友3年前向我借了10万元，当时出具了借条但期限快满了，期间一直微信口头答应但未还款，现在微信回复变慢。我手里有银行转账单和旧借条。请问我该如何在诉前通过微信沟通固定欠款并中断诉讼时效？诉前调解和司法确认有什么优势？",
+    ),
+    (
+        "劳动争议 · 公司未签合同突击辞退谈判",
+        "我在某科技公司工作了10个月，公司一直未与我签订书面劳动合同。上周HR在微信突然口头通知辞退并移出工作群。我手里有每月银行工资流水和钉钉打卡记录。请指导我如何在诉前协商中拿到未签合同二倍工资差额及违法辞退赔偿金，并提供谈判话术。",
+    ),
+    (
+        "租赁纠纷 · 房东以自然损耗强扣押金交涉",
+        "租期届满退租后，房东以墙面自然发黄、地板有轻微划痕为由，强行扣留全部5000元押金不退。我该如何通过微信和书面告知函向房东依法交涉施压，要求其全额退还押金？请出具可直接复制的交涉话术模版。",
+    ),
+    (
+        "商事货款 · 对方推诿拖欠如何阶梯施压促和",
+        "买方签收了价值20万元的货物后已拖欠货款达半年，每次催讨都以'上游没回款'为由拖延。请问如何制定一套既能保全证据又能施压促和的阶梯式沟通策略？分期和解协议需要约定哪些防坑条款？",
+    ),
+];
+
+/// 业务人群角色身份定义
 const USER_ROLES: [(&str, &str, &str, &str); 5] = [
     ("judge", "⚖️ 中立法官", "中立裁判 · 要件核验 · 类案裁判心证", "#8a6d3b"),
     ("plaintiff", "⚔️ 原告律师", "诉求进攻 · 强化请求权 · 保全索赔", "#389e0d"),
@@ -428,7 +496,8 @@ pub fn LegalPage() -> impl IntoView {
     let (uploaded_file, set_uploaded_file) = create_signal(Option::<String>::None);
     let file_input_ref = create_node_ref::<leptos::html::Input>();
     let msg_id_counter = create_rw_signal(1usize);
-    let welcome = "您好，我是 **⚖️ 法律辩法智能体**。\n\n请描述您的民商事案情（目前已全面支持 **民间借贷纠纷**、**买卖合同纠纷**、**建设工程纠纷**、**劳动争议纠纷**、**机动车交通事故纠纷** 与 **房屋租赁纠纷** 六大民商事实务案由），我将依次完成：\n\n1. 📋 客观事实提取与证据审查\n2. 🎯 法定构成要件与争议焦点（三段论）\n3. ⚔️ 原被告红蓝攻防推演\n4. 🛡️ 神经符号门禁（诉讼时效 / 4倍LPR利息上限 / 实践合同交付 / 主张自相矛盾）\n5. ⚖️ 法官心证评判与诉讼策略\n\n可点击右侧 **示例案情** 快速体验。".to_string();
+    let (functional_mode, set_functional_mode) = create_signal("dialectic".to_string());
+    let welcome = "您好，我是 **⚖️ 综合法律智能工作台**。\n\n本平台已全面升级为多场景一体化民商事法律中枢，为您提供四大专业法律服务模块：\n\n- ⚖️ **诉讼辩法推演**: 5阶段庭审逻辑（事实提取、争议焦点三段论、红蓝攻防推演、神经符号刚性门禁、终审心证）。\n- 🔍 **合同智能审查**: 逐条条款合规排雷、识别4倍LPR利息与超额违约金、单方霸王免责条款，并出具可直接替换的 **Redline** 修订文本。\n- 📝 **规范合同起草**: 依据民法典一键起草民间借条、房屋租赁合同、买卖供销合同、标准劳动合同及商事催款律师函。\n- 💬 **诉前协商咨询**: 纠纷法律关系定性、博弈筹码与成本测算、开箱即用微信/短信催告沟通模版，指导通过人民调解+法院司法确认零诉讼费赋予直接强制执行力。\n\n请在上方切换功能模式，或点击右侧 **示例** 快速体验！".to_string();
     let messages = create_rw_signal(vec![(0usize, "ai".to_string(), create_rw_signal(welcome))]);
     let (loading, set_loading) = create_signal(false);
     let (status, set_status) = create_signal(String::from("待命：请输入案情"));
@@ -477,7 +546,20 @@ pub fn LegalPage() -> impl IntoView {
         set_uploaded_file.set(None);
         set_loading.set(true);
         set_stage.set(Some(0));
-        set_status.set("正在提交案情...".to_string());
+        let mode = functional_mode.get_untracked();
+        let mode_prefix = match mode.as_str() {
+            "contract_review" => "【模式：合同审查】\n",
+            "contract_draft" => "【模式：合同起草】\n",
+            "consultation" => "【模式：诉前咨询】\n",
+            _ => "【模式：诉讼推演】\n",
+        };
+        let start_status = match mode.as_str() {
+            "contract_review" => "正在审查合同条款与排查红线...".to_string(),
+            "contract_draft" => "正在依据民法典起草合同草案...".to_string(),
+            "consultation" => "正在评估维权筹码与定制协商方案...".to_string(),
+            _ => "正在提交案情并展开辩法推演...".to_string(),
+        };
+        set_status.set(start_status);
 
         let user_id = msg_id_counter.get_untracked();
         let ai_id = user_id + 1;
@@ -498,10 +580,16 @@ pub fn LegalPage() -> impl IntoView {
             "citizen" => "【身份：大众维权】\n",
             _ => "【身份：法官审判】\n",
         };
-        let outgoing_text = if text.contains("【身份：") || text.contains("【角色：") {
-            text.clone()
+        let outgoing_text = if text.contains("【模式：") {
+            if text.contains("【身份：") || text.contains("【角色：") {
+                text.clone()
+            } else {
+                format!("{}{}", role_prefix, text)
+            }
+        } else if text.contains("【身份：") || text.contains("【角色：") {
+            format!("{}{}", mode_prefix, text)
         } else {
-            format!("{}{}", role_prefix, text)
+            format!("{}{}{}", mode_prefix, role_prefix, text)
         };
 
         spawn_local(async move {
@@ -546,8 +634,19 @@ pub fn LegalPage() -> impl IntoView {
                     if let Some(AgentEvent::TextChunk(tail)) = decoder.flush() {
                         ai_sig.update(|s| s.push_str(&tail));
                     }
-                    set_stage.set(Some(STAGES.len()));
-                    set_status.set("✅ 本轮辩法推演完成".to_string());
+                    let cur_mode = functional_mode.get_untracked();
+                    let stages_len = match cur_mode.as_str() {
+                        "contract_review" | "contract_draft" | "consultation" => 4,
+                        _ => STAGES.len(),
+                    };
+                    set_stage.set(Some(stages_len));
+                    let done_status = match cur_mode.as_str() {
+                        "contract_review" => "✅ 合同智能审查与红线排查完成".to_string(),
+                        "contract_draft" => "✅ 规范合同草案起草完成".to_string(),
+                        "consultation" => "✅ 诉前协商方案与沟通模板已就绪".to_string(),
+                        _ => "✅ 本轮辩法推演完成".to_string(),
+                    };
+                    set_status.set(done_status);
                 }
                 Err(e) => {
                     ai_sig.set(format!(
@@ -861,11 +960,23 @@ blockquote {{
     view! {
         <div class="page-container" style="background: #f5f3ee; padding: 24px; height: 100%; display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden;">
             // ---------- 头部 ----------
-            <header style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <header style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
                 <div>
                     <h2 style="font-size: 24px; font-weight: 700; color: #3b2f1e; margin: 0; display: flex; align-items: center; gap: 12px;">
-                        "⚖️ 法律辩法智能体"
-                        <span style="font-size: 12px; font-weight: 500; color: #8a6d3b; background: #f3e8d2; padding: 2px 10px; border-radius: 10px;">"民商事诉讼 · 三段论 · 红蓝对抗"</span>
+                        {move || match functional_mode.get().as_str() {
+                            "contract_review" => "🔍 合同智能审查工作台",
+                            "contract_draft" => "📝 规范合同起草工作台",
+                            "consultation" => "💬 诉前协商与调解顾问",
+                            _ => "⚖️ 法律辩法智能体",
+                        }}
+                        <span style="font-size: 12px; font-weight: 500; color: #8a6d3b; background: #f3e8d2; padding: 2px 10px; border-radius: 10px;">
+                            {move || match functional_mode.get().as_str() {
+                                "contract_review" => "条款排雷 · 4倍LPR与管辖陷阱 · Redline修订",
+                                "contract_draft" => "民法典合规 · 借条/租赁/买卖/劳动/律师函",
+                                "consultation" => "博弈筹码评估 · 微信取证模板 · 司法确认",
+                                _ => "民商事诉讼 · 三段论 · 红蓝对抗",
+                            }}
+                        </span>
                     </h2>
                     <div style="font-size: 12px; color: #8c8c8c; margin-top: 6px; font-family: monospace;">
                         "CASE_SESSION: ..." {session_short}
@@ -885,42 +996,110 @@ blockquote {{
                         type="button"
                         on:click=export_word_doc
                         style="background: #ffffff; color: #8a6d3b; border: 1px solid #8a6d3b; padding: 6px 14px; border-radius: 6px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 4px;"
-                        title="将当前案件合议意见书及辩法推演记录导出为 Word 裁判意见书文档 (.doc)"
-                    >"📥 导出裁判意见书 (Word)"</button>
+                        title="将当前文书或裁判意见书导出为 Word 规范文档 (.doc)"
+                    >"📥 导出文书 (Word)"</button>
                     <button
                         type="button"
                         on:click=reset_case
                         style="background: #8a6d3b; color: #fff; border: none; padding: 6px 14px; border-radius: 6px; font-weight: 600; cursor: pointer;"
-                    >"＋ 新案件"</button>
+                    >"＋ 新事务"</button>
                 </div>
             </header>
 
-            // ---------- 推演流水线 ----------
-            <div style="display: flex; gap: 8px; margin-bottom: 16px;">
-                {STAGES.iter().enumerate().map(|(i, (icon, label))| {
-                    let icon = *icon;
-                    let label = *label;
-                    view! {
-                        <div style=move || {
-                            let (bg, color, border) = match stage.get() {
-                                Some(cur) if i < cur => ("#f6ffed", "#389e0d", "#b7eb8f"),
-                                Some(cur) if i == cur => ("#fff7e6", "#d46b08", "#ffc069"),
-                                _ => ("#ffffff", "#8c8c8c", "#e8e8e8"),
-                            };
-                            format!("flex: 1; text-align: center; padding: 10px 6px; border-radius: 8px; font-size: 13px; font-weight: 600; background: {bg}; color: {color}; border: 1px solid {border}; transition: all .3s;")
-                        }>
-                            {icon} " " {label}
-                            {move || match stage.get() {
-                                Some(cur) if i < cur => " ✓",
-                                Some(cur) if i == cur => " …",
-                                _ => "",
-                            }}
-                        </div>
-                    }
-                }).collect_view()}
+            // ---------- 🏛️ 核心业务功能模式切换栏 (4大场景) ----------
+            <div style="background: #ffffff; border: 1px solid #e8e8e8; border-radius: 10px; padding: 8px 14px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 1px 4px rgba(0,0,0,0.03);">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 13px; font-weight: 700; color: #3b2f1e; white-space: nowrap;">
+                        "🏛️ 核心功能模式："
+                    </span>
+                    <div style="display: flex; background: #f5f3ee; border-radius: 8px; padding: 3px; gap: 6px;">
+                        {FUNCTIONAL_MODES.iter().map(|(m_key, m_name, m_desc, m_color)| {
+                            let key = *m_key;
+                            let name = *m_name;
+                            let desc = *m_desc;
+                            let color = *m_color;
+                            view! {
+                                <button
+                                    type="button"
+                                    on:click=move |_| {
+                                        set_functional_mode.set(key.to_string());
+                                        set_stage.set(None);
+                                    }
+                                    style=move || {
+                                        let active = functional_mode.get() == key;
+                                        let bg = if active { "#ffffff" } else { "transparent" };
+                                        let text_color = if active { color } else { "#595959" };
+                                        let font_w = if active { "700" } else { "500" };
+                                        let border = if active { format!("1px solid {color}") } else { "1px solid transparent".to_string() };
+                                        let shadow = if active { "0 2px 5px rgba(0,0,0,0.08)" } else { "none" };
+                                        format!("border: {border}; background: {bg}; color: {text_color}; font-weight: {font_w}; font-size: 13px; padding: 6px 14px; border-radius: 6px; cursor: pointer; box-shadow: {shadow}; transition: all .2s; white-space: nowrap;")
+                                    }
+                                    title=desc
+                                >
+                                    {name}
+                                </button>
+                            }
+                        }).collect_view()}
+                    </div>
+                </div>
+
+                <div style="font-size: 12px; color: #595959; background: #fafafa; border: 1px solid #f0f0f0; padding: 4px 12px; border-radius: 6px;">
+                    {move || {
+                        let cur = functional_mode.get();
+                        let found = FUNCTIONAL_MODES.iter().find(|(k, _, _, _)| *k == cur);
+                        found.map(|(_, _, d, _)| *d).unwrap_or("民商事全流程法律工作台")
+                    }}
+                </div>
             </div>
 
-            // ---------- 业务人群角色身份与功能模式切换栏 ----------
+            // ---------- 推演流水线 (动态自适应当前模式) ----------
+            <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+                {move || {
+                    let cur_mode = functional_mode.get();
+                    let cur_stages: Vec<(&'static str, &'static str)> = match cur_mode.as_str() {
+                        "contract_review" => vec![
+                            ("📋", "要素诊断"),
+                            ("🚨", "红线排查"),
+                            ("✏️", "Redline方案"),
+                            ("🛡️", "风控留痕"),
+                        ],
+                        "contract_draft" => vec![
+                            ("🎯", "交易要件"),
+                            ("📑", "条款生成"),
+                            ("⚖️", "违约管辖"),
+                            ("💡", "签约指南"),
+                        ],
+                        "consultation" => vec![
+                            ("📊", "关系定性"),
+                            ("♟️", "阶梯博弈"),
+                            ("📱", "沟通模板"),
+                            ("📝", "司法确认"),
+                        ],
+                        _ => STAGES.to_vec(),
+                    };
+                    cur_stages.into_iter().enumerate().map(|(i, (icon, label))| {
+                        view! {
+                            <div style=move || {
+                                let (bg, color, border) = match stage.get() {
+                                    Some(cur) if i < cur => ("#f6ffed", "#389e0d", "#b7eb8f"),
+                                    Some(cur) if i == cur => ("#fff7e6", "#d46b08", "#ffc069"),
+                                    _ => ("#ffffff", "#8c8c8c", "#e8e8e8"),
+                                };
+                                format!("flex: 1; text-align: center; padding: 8px 6px; border-radius: 8px; font-size: 13px; font-weight: 600; background: {bg}; color: {color}; border: 1px solid {border}; transition: all .3s;")
+                            }>
+                                {icon} " " {label}
+                                {move || match stage.get() {
+                                    Some(cur) if i < cur => " ✓",
+                                    Some(cur) if i == cur => " …",
+                                    _ => "",
+                                }}
+                            </div>
+                        }
+                    }).collect_view()
+                }}
+            </div>
+
+            // ---------- 业务人群角色身份切换栏 ----------
             <div style="background: #ffffff; border: 1px solid #e8e8e8; border-radius: 10px; padding: 8px 14px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 1px 4px rgba(0,0,0,0.03);">
                 <div style="display: flex; align-items: center; gap: 8px;">
                     <span style="font-size: 12px; font-weight: 700; color: #595959; white-space: nowrap;">
@@ -1007,105 +1186,216 @@ blockquote {{
                             send_message(input_val.get_untracked());
                         }
                     >
-                        // ---------- 证据交互与快捷操作工具栏 ----------
+                        // ---------- 证据交互与快捷操作工具栏 (动态自适应当前模式) ----------
                         <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                            <input
-                                type="file"
-                                node_ref=file_input_ref
-                                accept="image/*,.pdf,.doc,.docx"
-                                style="display: none;"
-                                on:change=on_file_change
-                            />
-                            <button
-                                type="button"
-                                on:click=trigger_file_select
-                                disabled=move || loading.get()
-                                style="display: flex; align-items: center; gap: 4px; background: #ffffff; border: 1px solid #d9d9d9; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #3b2f1e; cursor: pointer;"
-                                title="从本地选取证据借条、转账单照片或PDF文件进行补充质证"
-                            >
-                                "📎 本地附件"
-                            </button>
-
-                            <button
-                                type="button"
-                                on:click=move |_| do_insert(EVIDENCE_REPOSITORY[0].3)
-                                disabled=move || loading.get()
-                                style="background: #e6f7ff; border: 1px solid #91d5ff; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #1890ff; cursor: pointer;"
-                                title="一键填入规范的借条原件文本"
-                            >
-                                "📜 填入《借条原件》"
-                            </button>
-
-                            <button
-                                type="button"
-                                on:click=move |_| do_insert(EVIDENCE_REPOSITORY[1].3)
-                                disabled=move || loading.get()
-                                style="background: #e6f7ff; border: 1px solid #91d5ff; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #1890ff; cursor: pointer;"
-                                title="一键填入招行银行转账电子回单明细"
-                            >
-                                "🏦 填入《银行回单》"
-                            </button>
-
-                            <button
-                                type="button"
-                                on:click=move |_| do_insert(EVIDENCE_REPOSITORY[2].3)
-                                disabled=move || loading.get()
-                                style="background: #f6ffed; border: 1px solid #b7eb8f; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #389e0d; cursor: pointer;"
-                                title="一键填入借据+银行回单的完整闭环证据链"
-                            >
-                                "📑 完整证据链"
-                            </button>
-
-                            <button
-                                type="button"
-                                on:click=move |_| do_insert(EVIDENCE_REPOSITORY[8].3)
-                                disabled=move || loading.get()
-                                style="background: #fff7e6; border: 1px solid #ffd591; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #d46b08; cursor: pointer;"
-                                title="一键填入交通事故责任认定书与人身损害医疗发票"
-                            >
-                                "🚗 填入《事故认定》"
-                            </button>
-
-                            <button
-                                type="button"
-                                on:click=move |_| do_insert(EVIDENCE_REPOSITORY[9].3)
-                                disabled=move || loading.get()
-                                style="background: #f0f5ff; border: 1px solid #adc6ff; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #1d39c4; cursor: pointer;"
-                                title="一键填入房屋租赁合同与退租移交单"
-                            >
-                                "🏠 填入《退租交接》"
-                            </button>
-
-                            <button
-                                type="button"
-                                on:click=move |_| set_sidebar_tab.set(1)
-                                style="background: #fffbe6; border: 1px solid #ffe58f; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #d46b08; cursor: pointer;"
-                                title="在右侧侧栏浏览全部 6 类证据凭证并支持一键复制"
-                            >
-                                "🗄️ 证据仓库 →"
-                            </button>
-
-                            <button
-                                type="button"
-                                on:click=move |_| set_sidebar_tab.set(2)
-                                style="background: #f9f0ff; border: 1px solid #d3adf7; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #722ed1; cursor: pointer;"
-                                title="在右侧侧栏浏览多轮攻防质证脚本并分步一键填入"
-                            >
-                                "🎭 多轮剧本 →"
-                            </button>
-
-                            <button
-                                type="button"
-                                on:click=move |_| {
-                                    send_message("跳过，无补充证据".to_string());
+                            {move || {
+                                match functional_mode.get().as_str() {
+                                    "contract_review" => view! {
+                                        <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                                            <button
+                                                type="button"
+                                                on:click=move |_| do_insert(REVIEW_SAMPLE_CASES[0].1)
+                                                disabled=move || loading.get()
+                                                style="background: #e6f7ff; border: 1px solid #91d5ff; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #0958d9; cursor: pointer;"
+                                                title="一键填入36%高息与超额违约金借款合同样本"
+                                            >
+                                                "🔍 36%高息借款条款"
+                                            </button>
+                                            <button
+                                                type="button"
+                                                on:click=move |_| do_insert(REVIEW_SAMPLE_CASES[1].1)
+                                                disabled=move || loading.get()
+                                                style="background: #fff1f0; border: 1px solid #ffa39e; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #cf1322; cursor: pointer;"
+                                                title="一键填入商铺租赁霸王免责与押金没收条款样本"
+                                            >
+                                                "🚨 租赁单方霸王条款"
+                                            </button>
+                                            <button
+                                                type="button"
+                                                on:click=move |_| do_insert(REVIEW_SAMPLE_CASES[2].1)
+                                                disabled=move || loading.get()
+                                                style="background: #fff7e6; border: 1px solid #ffd591; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #d46b08; cursor: pointer;"
+                                                title="一键填入买卖合同异议期缺失与管辖陷阱样本"
+                                            >
+                                                "⚠️ 买卖异议与管辖陷阱"
+                                            </button>
+                                            <button
+                                                type="button"
+                                                on:click=move |_| do_insert(REVIEW_SAMPLE_CASES[3].1)
+                                                disabled=move || loading.get()
+                                                style="background: #f9f0ff; border: 1px solid #d3adf7; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #722ed1; cursor: pointer;"
+                                                title="一键填入建工背靠背付款霸王条款样本"
+                                            >
+                                                "🏗️ 建工背靠背条款"
+                                            </button>
+                                        </div>
+                                    }.into_view(),
+                                    "contract_draft" => view! {
+                                        <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                                            <button
+                                                type="button"
+                                                on:click=move |_| do_insert(DRAFT_SAMPLE_CASES[0].1)
+                                                disabled=move || loading.get()
+                                                style="background: #f6ffed; border: 1px solid #b7eb8f; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #389e0d; cursor: pointer;"
+                                                title="一键填入4倍LPR合规借据起草需求"
+                                            >
+                                                "📝 规范借据协议需求"
+                                            </button>
+                                            <button
+                                                type="button"
+                                                on:click=move |_| do_insert(DRAFT_SAMPLE_CASES[1].1)
+                                                disabled=move || loading.get()
+                                                style="background: #e6f7ff; border: 1px solid #91d5ff; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #0958d9; cursor: pointer;"
+                                                title="一键填入房屋租赁合规范本起草需求"
+                                            >
+                                                "🏠 房屋租赁合规范本"
+                                            </button>
+                                            <button
+                                                type="button"
+                                                on:click=move |_| do_insert(DRAFT_SAMPLE_CASES[2].1)
+                                                disabled=move || loading.get()
+                                                style="background: #fff7e6; border: 1px solid #ffd591; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #d46b08; cursor: pointer;"
+                                                title="一键填入工业品买卖供销合同起草需求"
+                                            >
+                                                "📦 买卖供销采购合同"
+                                            </button>
+                                            <button
+                                                type="button"
+                                                on:click=move |_| do_insert(DRAFT_SAMPLE_CASES[3].1)
+                                                disabled=move || loading.get()
+                                                style="background: #fff1f0; border: 1px solid #ffa39e; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #cf1322; cursor: pointer;"
+                                                title="一键填入正式商事催收告知律师函需求"
+                                            >
+                                                "⚖️ 商事催款律师函"
+                                            </button>
+                                        </div>
+                                    }.into_view(),
+                                    "consultation" => view! {
+                                        <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                                            <button
+                                                type="button"
+                                                on:click=move |_| do_insert(CONSULTATION_SAMPLE_CASES[0].1)
+                                                disabled=move || loading.get()
+                                                style="background: #f9f0ff; border: 1px solid #d3adf7; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #722ed1; cursor: pointer;"
+                                                title="一键填入借款到期拖欠微信取证与协商咨询"
+                                            >
+                                                "💬 借款催收微信取证"
+                                            </button>
+                                            <button
+                                                type="button"
+                                                on:click=move |_| do_insert(CONSULTATION_SAMPLE_CASES[1].1)
+                                                disabled=move || loading.get()
+                                                style="background: #e6f7ff; border: 1px solid #91d5ff; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #0958d9; cursor: pointer;"
+                                                title="一键填入未签合同违法辞退谈判咨询"
+                                            >
+                                                "💼 违法辞退索赔谈判"
+                                            </button>
+                                            <button
+                                                type="button"
+                                                on:click=move |_| do_insert(CONSULTATION_SAMPLE_CASES[2].1)
+                                                disabled=move || loading.get()
+                                                style="background: #fff7e6; border: 1px solid #ffd591; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #d46b08; cursor: pointer;"
+                                                title="一键填入房东扣押金交涉话术模板"
+                                            >
+                                                "🏠 房东扣押金交涉话术"
+                                            </button>
+                                            <button
+                                                type="button"
+                                                on:click=move |_| do_insert(CONSULTATION_SAMPLE_CASES[3].1)
+                                                disabled=move || loading.get()
+                                                style="background: #f6ffed; border: 1px solid #b7eb8f; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #389e0d; cursor: pointer;"
+                                                title="一键填入商事买方拖欠货款阶梯施压与司法确认咨询"
+                                            >
+                                                "🤝 诉前和解+司法确认"
+                                            </button>
+                                        </div>
+                                    }.into_view(),
+                                    _ => view! {
+                                        <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                                            <input
+                                                type="file"
+                                                node_ref=file_input_ref
+                                                accept="image/*,.pdf,.doc,.docx"
+                                                style="display: none;"
+                                                on:change=on_file_change
+                                            />
+                                            <button
+                                                type="button"
+                                                on:click=trigger_file_select
+                                                disabled=move || loading.get()
+                                                style="display: flex; align-items: center; gap: 4px; background: #ffffff; border: 1px solid #d9d9d9; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #3b2f1e; cursor: pointer;"
+                                                title="从本地选取证据借条、转账单照片或PDF文件进行补充质证"
+                                            >
+                                                "📎 本地附件"
+                                            </button>
+                                            <button
+                                                type="button"
+                                                on:click=move |_| do_insert(EVIDENCE_REPOSITORY[0].3)
+                                                disabled=move || loading.get()
+                                                style="background: #e6f7ff; border: 1px solid #91d5ff; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #1890ff; cursor: pointer;"
+                                            >
+                                                "📜 填入《借条原件》"
+                                            </button>
+                                            <button
+                                                type="button"
+                                                on:click=move |_| do_insert(EVIDENCE_REPOSITORY[1].3)
+                                                disabled=move || loading.get()
+                                                style="background: #e6f7ff; border: 1px solid #91d5ff; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #1890ff; cursor: pointer;"
+                                            >
+                                                "🏦 填入《银行回单》"
+                                            </button>
+                                            <button
+                                                type="button"
+                                                on:click=move |_| do_insert(EVIDENCE_REPOSITORY[2].3)
+                                                disabled=move || loading.get()
+                                                style="background: #f6ffed; border: 1px solid #b7eb8f; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #389e0d; cursor: pointer;"
+                                            >
+                                                "📑 完整证据链"
+                                            </button>
+                                            <button
+                                                type="button"
+                                                on:click=move |_| do_insert(EVIDENCE_REPOSITORY[8].3)
+                                                disabled=move || loading.get()
+                                                style="background: #fff7e6; border: 1px solid #ffd591; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #d46b08; cursor: pointer;"
+                                            >
+                                                "🚗 填入《事故认定》"
+                                            </button>
+                                            <button
+                                                type="button"
+                                                on:click=move |_| do_insert(EVIDENCE_REPOSITORY[9].3)
+                                                disabled=move || loading.get()
+                                                style="background: #f0f5ff; border: 1px solid #adc6ff; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #1d39c4; cursor: pointer;"
+                                            >
+                                                "🏠 填入《退租交接》"
+                                            </button>
+                                            <button
+                                                type="button"
+                                                on:click=move |_| set_sidebar_tab.set(1)
+                                                style="background: #fffbe6; border: 1px solid #ffe58f; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #d46b08; cursor: pointer;"
+                                            >
+                                                "🗄️ 证据库 →"
+                                            </button>
+                                            <button
+                                                type="button"
+                                                on:click=move |_| set_sidebar_tab.set(2)
+                                                style="background: #f9f0ff; border: 1px solid #d3adf7; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #722ed1; cursor: pointer;"
+                                            >
+                                                "🎭 剧本 →"
+                                            </button>
+                                            <button
+                                                type="button"
+                                                on:click=move |_| {
+                                                    send_message("跳过，无补充证据".to_string());
+                                                }
+                                                disabled=move || loading.get()
+                                                style="background: #f5f5f5; border: 1px solid #d9d9d9; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #8c8c8c; cursor: pointer;"
+                                            >
+                                                "⏭️ 跳过"
+                                            </button>
+                                        </div>
+                                    }.into_view(),
                                 }
-                                disabled=move || loading.get()
-                                style="background: #f5f5f5; border: 1px solid #d9d9d9; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #8c8c8c; cursor: pointer;"
-                                title="无补充材料，让法官基于当前举证现状直接出具心证裁决"
-                            >
-                                "⏭️ 暂无凭据 · 跳过"
-                            </button>
-
+                            }}
                             {move || uploaded_file.get().map(|f| view! {
                                 <span style="font-size: 12px; color: #389e0d; background: #f6ffed; border: 1px solid #b7eb8f; padding: 3px 10px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;">
                                     "✅ 已加载凭证: " {f}
@@ -1117,7 +1407,12 @@ blockquote {{
                         <div style="display: flex; gap: 10px;">
                             <textarea
                                 rows="3"
-                                placeholder="请出具具体的证据文本（如借条原件条款、银行电子回单明细、微信催讨记录等）或点击上方凭证模板调取..."
+                                placeholder=move || match functional_mode.get().as_str() {
+                                    "contract_review" => "粘贴待审查的合同文本或具体条款（例如：借款协议中约定月息3%违约金按日1%，且押金一概不退...）",
+                                    "contract_draft" => "描述您需要起草的合同或法律文书要求（例如：起草一份借款协议，出借20万元，期限1年，利息合规...）",
+                                    "consultation" => "描述您遇到的纠纷困境与目前掌握的材料（例如：朋友欠我10万元快3年了一直拖延，微信不回，该怎么通过谈判和合法手段要回...）",
+                                    _ => "请出具具体的证据文本（如借条原件条款、银行电子回单明细、微信催讨记录等）或点击上方凭证模板调取...",
+                                }
                                 style="flex: 1; resize: none; border: 1px solid #d9d9d9; border-radius: 8px; padding: 10px; font-size: 14px; font-family: inherit;"
                                 prop:value=input_val
                                 on:input=move |e| set_input_val.set(event_target_value(&e))
@@ -1127,7 +1422,16 @@ blockquote {{
                                 disabled=move || loading.get()
                                 style="width: 110px; background: #8a6d3b; color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;"
                             >
-                                {move || if loading.get() { "推演中..." } else { "提交辩法" }}
+                                {move || if loading.get() {
+                                    "推演中..."
+                                } else {
+                                    match functional_mode.get().as_str() {
+                                        "contract_review" => "开始审查",
+                                        "contract_draft" => "起草草案",
+                                        "consultation" => "生成方案",
+                                        _ => "提交辩法",
+                                    }
+                                }}
                             </button>
                         </div>
                     </form>
@@ -1184,24 +1488,39 @@ blockquote {{
                             >"🛠️ 工具"</button>
                         </div>
 
-                        // TAB 0: 示例案情
-                        {move || (sidebar_tab.get() == 0).then(|| view! {
-                            <div>
-                                <div style="font-size: 12px; color: #8c8c8c; margin-bottom: 10px;">"点击下方案情可快速发起民商事诉讼起诉主张："</div>
-                                {SAMPLE_CASES.iter().map(|(title, body)| {
-                                    let title = *title;
-                                    let body = *body;
-                                    view! {
-                                        <div
-                                            on:click=move |_| send_message(body.to_string())
-                                            style="cursor: pointer; border: 1px solid #ede4d3; background: #fbfaf7; border-radius: 8px; padding: 10px; margin-bottom: 8px; transition: all .2s;"
-                                        >
-                                            <div style="font-size: 13px; font-weight: 600; color: #8a6d3b; margin-bottom: 4px;">{title}</div>
-                                            <div style="font-size: 12px; color: #595959; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;">{body}</div>
-                                        </div>
-                                    }
-                                }).collect_view()}
-                            </div>
+                        // TAB 0: 示例案情/范本
+                        {move || (sidebar_tab.get() == 0).then(|| {
+                            let cur_mode = functional_mode.get();
+                            let cases: &[(&str, &str)] = match cur_mode.as_str() {
+                                "contract_review" => &REVIEW_SAMPLE_CASES,
+                                "contract_draft" => &DRAFT_SAMPLE_CASES,
+                                "consultation" => &CONSULTATION_SAMPLE_CASES,
+                                _ => &SAMPLE_CASES,
+                            };
+                            let tip = match cur_mode.as_str() {
+                                "contract_review" => "点击下方典型高危合同条款，一键发起智能合规审查与Redline排雷：",
+                                "contract_draft" => "点击下方规范需求，一键起草民商事合同与正式催款律师函：",
+                                "consultation" => "点击下方典型纠纷困境，一键生成诉前博弈策略与沟通话术模板：",
+                                _ => "点击下方案情可快速发起民商事诉讼起诉主张：",
+                            };
+                            view! {
+                                <div>
+                                    <div style="font-size: 12px; color: #8c8c8c; margin-bottom: 10px;">{tip}</div>
+                                    {cases.iter().map(|(title, body)| {
+                                        let title = *title;
+                                        let body = *body;
+                                        view! {
+                                            <div
+                                                on:click=move |_| send_message(body.to_string())
+                                                style="cursor: pointer; border: 1px solid #ede4d3; background: #fbfaf7; border-radius: 8px; padding: 10px; margin-bottom: 8px; transition: all .2s;"
+                                            >
+                                                <div style="font-size: 13px; font-weight: 600; color: #8a6d3b; margin-bottom: 4px;">{title}</div>
+                                                <div style="font-size: 12px; color: #595959; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;">{body}</div>
+                                            </div>
+                                        }
+                                    }).collect_view()}
+                                </div>
+                            }
                         })}
 
                         // TAB 1: 证据凭证仓库 (可复制 / 填入测试)
