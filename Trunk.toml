@@ -37,3 +37,7 @@ backend = "http://localhost:18883/agent/"
 [[proxy]]
 rewrite = "/palace/"
 backend = "http://localhost:18883/palace/"
+
+[[proxy]]
+rewrite = "/legal/"
+backend = "http://localhost:18883/legal/"
