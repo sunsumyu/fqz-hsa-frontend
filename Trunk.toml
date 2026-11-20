@@ -10,6 +10,7 @@ open = false
 disable_address_lookup = true
 
 [watch]
+watch = ["src", "public", "index.html"]
 ignore = [
     ".git",
     ".vscode",
