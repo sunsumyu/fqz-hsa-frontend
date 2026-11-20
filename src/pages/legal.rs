@@ -242,16 +242,19 @@ const EVIDENCE_REPOSITORY: [(&str, &str, &str, &str); 10] = [
 
 /// 🎭 多轮演练剧本 (结构化多轮攻防质证脚本，支持分步骤一键填入与复制)
 struct MultiTurnScenario {
+    category: &'static str,
     title: &'static str,
     tag: &'static str,
     outcome: &'static str,
     steps: &'static [(&'static str, &'static str, &'static str)],
 }
 
-const MULTI_TURN_SCENARIOS: [MultiTurnScenario; 8] = [
+const MULTI_TURN_SCENARIOS: [MultiTurnScenario; 16] = [
+    // 1. 民间借贷 · 借据流水
     MultiTurnScenario {
+        category: "民间借贷",
         title: "民间借贷 · 借款否认与借据/流水反击",
-        tag: "经典三轮 · 事实查明闭环",
+        tag: "借贷合意与款项交付",
         outcome: "第1轮缺物证被中断 → 第2轮出具借条与招行回单破除投资款抗辩 → 第3轮公证微信反击时效抗辩，法官支持胜诉。",
         steps: &[
             (
@@ -271,7 +274,47 @@ const MULTI_TURN_SCENARIOS: [MultiTurnScenario; 8] = [
             ),
         ],
     },
+    // 2. 民间借贷 · 砍头息与高利
     MultiTurnScenario {
+        category: "民间借贷",
+        title: "民间借贷 · 职业放贷人砍头息与高利穿透",
+        tag: "砍头息扣减与职业放贷无效",
+        outcome: "第1轮原告持20万借条主张本息 → 第2轮被告出示银行流水实收16万扣4万砍头息，并举证原告1年起诉32起涉嫌职业放贷，法官核减本金为16万并依4倍LPR结算利息。",
+        steps: &[
+            (
+                "第 1 轮：出借人起诉主张20万借据及月息2%",
+                "持借款人亲笔借据，主张借款20万元、约定月息2%（年化24%），索赔本金20万及拖欠利息。",
+                "原告王某起诉被告张三归还民间借贷本金20万元及利息。原告陈述：2023年3月1日，张三因资金短缺向原告借款20万元，双方签订书面借条，约定借期1年，借款月利率为2.0%（年化24%），到期一次性还本付息。借期届满后，被告张三分文未还。原告现起诉请求法院判令被告偿还本金20万元，并按年利率24%支付借期内利息4.8万元及逾期利息。",
+            ),
+            (
+                "第 2 轮：借款人揭露4万砍头息与职业放贷证据",
+                "出示转账实付16万回单，举证原告年诉讼超30件无金融资质，依借贷司法解释第26条核减实际本金。",
+                "【被告张三应诉答辩与穿透举证】\n1. 《中国农业银行网银电子转账回单》：2023年3月1日原告仅向被告转账支付人民币160,000.00元，借条所写20万元中的4万元被原告在当日以“首期利息和中介服务费”为由直接扣除（即典型‘砍头息’）！依据《最高人民法院关于审理民间借贷案件适用法律问题的规定》第二十六条，借据金额与实际交付金额不一致的，应当按照实际交付的16万元认定本金！\n2. 《中国裁判文书网及立案检索公证书》：检索证实原告王某在近2年内仅在本地基层法院作为原告提起的民间借贷诉讼即多达32件，其出借资金来源非自有闲置资金，系以借贷为常业向不特定社会公众出借，属于未依法取得金融许可的“职业放贷人”！\n依据《全国法院民商事审判工作会议纪要》（九民纪要）第53条规定，职业放贷人签订的民间借贷合同应当认定无效！请求法庭按实际本金16万元扣减已付利息清偿，依法驳回超额高息主张！",
+            ),
+        ],
+    },
+    // 3. 民间借贷 · 被告反证
+    MultiTurnScenario {
+        category: "民间借贷",
+        title: "民间借贷 · 被告出示转账附言推翻借贷合意",
+        tag: "抗辩反转 · 实质合伙投资款",
+        outcome: "第1轮原告单方口头借贷主张 → 第2轮被告出示银行转账附言由原告填写为合伙投资款，彻底推翻借款合意，法官驳回还款诉请。",
+        steps: &[
+            (
+                "第 1 轮：原告单方口头借贷主张",
+                "原告主张双方转账20万系口头借贷，无书面借条，要求还款。",
+                "原告陈强起诉被告刘伟归还借款20万元。陈强主张双方口头约定借款，自己于2023年5月10日通过网银转账20万元给刘伟用于周转，现借期已届满1年，刘伟一直拒绝还款。陈强起诉要求刘伟归还本金20万元及利息。",
+            ),
+            (
+                "第 2 轮：被告应诉出示合伙投资反面证据",
+                "被告出示银行电子回单，附言赫然由原告亲自填写为合伙投资款，彻底推翻借款合意。",
+                "【被告刘伟应诉答辩并出具反面证据】\n被告刘伟当庭提交中国工商银行网上银行电子回单原件文本（单号：20230510-ICBC-99182301）：\n付款人：陈强，收款人：刘伟，转账金额：￥200,000.00元，转账时间：2023-05-10 16:10:00。\n【关键证据记载】该回单“转账用途/附言”由原告陈强亲自填写为：“共同合伙投资项目启动资金”！\n答辩意见：原告主张的民间借贷法律关系无事实依据。原告给付的20万元实为双方合作餐饮项目的合伙投资款，属于合伙合同法律关系，应按合伙清算规则处理，而非民间借贷。原告以借款为由主张还款无事实与法律依据，请求人民法院依法驳回原告全部诉讼请求。",
+            ),
+        ],
+    },
+    // 4. 买卖合同 · 禁反言纠正
+    MultiTurnScenario {
+        category: "买卖合同",
         title: "买卖合同 · 禁反言自相矛盾与诉求纠正",
         tag: "法理门禁 · 诉求自相矛盾纠正",
         outcome: "第1轮主张合同无效又索要违约金被禁反言门禁拦截 → 第2轮纠正为确认合同有效并出示送货签收单，顺利通过裁判。",
@@ -288,24 +331,71 @@ const MULTI_TURN_SCENARIOS: [MultiTurnScenario; 8] = [
             ),
         ],
     },
+    // 5. 买卖合同 · 隐蔽瑕疵与合理检验期
     MultiTurnScenario {
-        title: "被告应诉反驳 · 出具反面凭证推翻借贷",
-        tag: "抗辩反转 · 实质法律关系认定",
-        outcome: "第1轮原告仅有口头借贷陈述与银行流水 → 第2轮被告出示转账附言为合伙投资款的回单，法官采信被告抗辩驳回还款诉求。",
+        category: "买卖合同",
+        title: "买卖合同 · 隐蔽瑕疵异议期与检验合格反抗辩",
+        tag: "商事买卖 · 检验期间与怠于通知",
+        outcome: "第1轮卖方催讨30万尾款 → 第2轮买方收货8个月后辩称内部齿轮尺寸瑕疵拒付 → 第3轮卖方出具出厂检测单并援引民法典第621条，认定买方怠于通知视为合格，全额支持货款。",
         steps: &[
             (
-                "第 1 轮：原告单方口头借贷主张",
-                "原告主张双方转账20万系口头借贷，无书面借条，要求还款。",
-                "原告陈强起诉被告刘伟归还借款20万元。陈强主张双方口头约定借款，自己于2023年5月10日通过网银转账20万元给刘伟用于周转，现借期已届满1年，刘伟一直拒绝还款。陈强起诉要求刘伟归还本金20万元及利息。",
+                "第 1 轮：卖方起诉出示工业供货合同与送货单索赔尾款",
+                "原告交付数控机床减速机设备，约定收货验收后1个月内付清30万元尾款，被告逾期不付。",
+                "原告智能制造公司起诉被告机械重工公司支付采购尾款30万元及逾期利息。原告主张：双方签订《机械减速机采购协议》，约定总价款100万元，货到验收合格后30日内付清剩余30万元。原告已于2023年6月全额交货并由被告设备科签收，但被告至今已拖欠尾款超过8个月，分文未付。",
             ),
             (
-                "第 2 轮：被告应诉出示合伙投资反面证据",
-                "被告出示银行电子回单，附言赫然由原告亲自填写为合伙投资款，彻底推翻借款合意。",
-                "【被告刘伟应诉答辩并出具反面证据】\n被告刘伟当庭提交中国工商银行网上银行电子回单原件文本（单号：20230510-ICBC-99182301）：\n付款人：陈强，收款人：刘伟，转账金额：￥200,000.00元，转账时间：2023-05-10 16:10:00。\n【关键证据记载】该回单“转账用途/附言”由原告陈强亲自填写为：“共同合伙投资项目启动资金”！\n答辩意见：原告主张的民间借贷法律关系无事实依据。原告给付的20万元实为双方合作餐饮项目的合伙投资款，属于合伙合同法律关系，应按合伙清算规则处理，而非民间借贷。原告以借款为由主张还款无事实与法律依据，请求人民法院依法驳回原告全部诉讼请求。",
+                "第 2 轮：买方答辩称零件投入装配后发现齿轮齿厚微差瑕疵",
+                "被告辩称减速机投入流水线后运行异响，经内部检测认为存在隐蔽公差瑕疵，主张退货拒付。",
+                "【被告机械重工公司应诉答辩】\n被告认可收到原告供应的减速机，但主张该批设备在投入生产线装配过程中，发现存在内部行星齿轮齿厚超差0.05mm的严重隐蔽质量瑕疵，导致终端设备异响磨损，产品无法交付下游客户。依据民法典第五百八十二条，被告有权拒绝支付尾款，并要求原告负责退货退款并赔偿停产损失15万元。",
+            ),
+            (
+                "第 3 轮：卖方出具出厂检验证书并依据民法典621条反击超期",
+                "出示进场签收合格单及第三方型式检验报告，援引法定期限未通知视为质量合格法律规则。",
+                "【原告针对质量异议抗辩之反驳意见与举证】\n1. 《出厂型式检验合格报告》及《进场验收交接记录单》：被告技术质检员李某在设备进场时现场通电试机签字确认“外观及运转正常，验收合格入库”。\n2. 依据《中华人民共和国民法典》第六百二十条、第六百二十一条规定，买受人收到标的物后应当在约定的检验期间内检验；未约定检验期间的，应当在发现或者应当发现标的物数量或质量不符合约定的合理期间内通知出卖人。买受人在合理期间内未通知或者自收到标的物之日起二年内未通知出卖人的，视为标的物的数量或者质量符合约定！\n被告在签收设备后正常投入生产长达8个月之久，在此期间从未向原告发出任何书面质量异议或索赔函件，直至原告起诉催要尾款时才提出所谓齿轮瑕疵抗辩，显然属于拖延付款的恶意抗辩，依法视为产品质量符合约定，请求法院全额支持原告30万元货款及利息！",
             ),
         ],
     },
+    // 6. 房产买卖 · 房价暴涨与双倍定金差价
     MultiTurnScenario {
+        category: "房产租赁",
+        title: "房产买卖 · 房价暴涨房东反悔违约与双倍定金差价",
+        tag: "二手房纠纷 · 定金罚则与差价赔偿",
+        outcome: "第1轮买方同时主张双倍定金40万又主张继续过户被门禁拦截 → 第2轮买方明确解除合同，出具定金凭单及涨价评估报告，法院判令双倍返还定金40万并赔偿可得利益差价损失。",
+        steps: &[
+            (
+                "第 1 轮：买方起诉房东毁约（互斥诉求触发门禁）",
+                "定购二手房交付20万定金后房价大涨，房东拒绝过户，买方同时起诉继续过户又要求双倍返还定金。",
+                "原告孙某与被告赵某签订《存量房屋买卖居间合同》，约定孙某购买赵某名下三居室商品房，总价300万元，孙某当日向赵某支付购房定金20万元，约定30日内网签过户。签约后半个月周边规划落地房价暴涨，赵某要求加价50万元，孙某拒绝。孙某起诉请求：1. 判令被告继续履行合同配合办理过户；2. 依据定金罚则判令被告双倍返还定金40万元；3. 判令被告赔偿房屋涨价损失50万元。",
+            ),
+            (
+                "第 2 轮：买方纠正矛盾诉求，主张解除合同并索赔差价",
+                "纠正互斥请求，明确解除合同，出具微信拒绝过户记录及同地段评估涨价55万元报告，主张违约可得利益损失。",
+                "【原告正式纠正诉讼请求并提交损失证明】\n原告纠正诉求自相矛盾，撤回继续履行过户请求，明确主张解除房屋买卖合同！\n变更后诉求：1. 确认涉案《存量房屋买卖居间合同》解除；2. 判令被告双倍返还购房定金40万元；3. 判令被告赔偿房屋差价可得利益损失35万元（已扣减定金罚则罚金部分）及居间中介费3万元。\n【举证证明】1. 《微信聊天记录与通话公证书》：被告赵某明确发送“不加价50万我宁可退你定金，违约金你随便告，房子我已经卖给别人网签了”，证实被告存在根本违约且已构成事实履行不能。\n2. 《房地产估价报告》（中衡评报字第2024-089号）：评估结论显示涉案房屋在违约日的市场价值已由300万元上涨至355万元，涨幅达55万元。\n依据民法典第五百八十四条及第五百八十八条规定，违约方应当赔偿因违约所造成的损失（含合同履行后可以获得的利益），请求法庭全额支持原告变更后的赔偿诉求！",
+            ),
+        ],
+    },
+    // 7. 房屋租赁 · 提前退租酌减
+    MultiTurnScenario {
+        category: "房产租赁",
+        title: "房屋租赁 · 提前退租押金抵扣与违约金司法酌减",
+        tag: "房屋租赁 · 提前解约违约金酌减与减损义务",
+        outcome: "第1轮房东起诉没收押金并主张剩余2年租金与高额违约金 → 第2轮租客出示退房交接单与房东重新挂牌出租证据，法官依民法典第585条将违约金酌减至1个月合理空置期并退还多余押金。",
+        steps: &[
+            (
+                "第 1 轮：房东起诉主张没收押金与巨额违约金",
+                "商铺租期3年月租2万，租客租满1年后提前退租，房东起诉没收4万押金并索要剩余2年租金48万与10万违约金。",
+                "原告出租人李某与被告承租人陈某签订《商铺租赁合同》，约定租期3年（2022年10月至2025年9月），月租金2万元，押金4万元。陈某交清第1年租金后，于2023年10月单方通知退租并搬离。李某起诉要求：1. 依据合同约定没收全部4万元押金；2. 判令被告支付剩余2年全部租金48万元；3. 判令被告支付提前退租违约金10万元。",
+            ),
+            (
+                "第 2 轮：租客答辩并出示房屋腾退交接单与转租证据",
+                "出示双方签字房屋腾退单、水电结清发票，证明已腾退，且房东已于次月将房屋另租他人，违约金过分高于实际损失。",
+                "【被告承租人陈某应诉答辩与反驳举证】\n1. 《房屋退租设施交接备忘录》：双方已于2023年10月31日现场清点验收，水电物业已全额结清，房屋装修无损，李某已收回钥匙。合同已实质解除，原告无权要求被告给付解除后剩余2年的全部租金！\n2. 《中介重新挂牌出租协议与新租客租赁合同公证书》：原告李某在收回商铺后仅空置20天，已于2023年11月20日以月租2.2万元加价转租给新租客张某，根本不存在所谓2年巨额租金损失！\n3. 【司法酌减申请】依据民法典第五百八十五条及最高人民法院城镇房屋租赁司法解释，出租人负有减损义务，原告既没收4万押金（相当于2个月租金）又主张10万违约金，过分高于造成的实际空置损失（不足1个月），请求人民法院将违约金依法酌减至1个月实际空置损失（2万元），并由已付押金冲抵后，判令原告退还多余的2万元押金！",
+            ),
+        ],
+    },
+    // 8. 建设工程 · 实际施工人追索
+    MultiTurnScenario {
+        category: "建设工程",
         title: "建设工程 · 实际施工人突破相对性追索",
         tag: "建设工程 · 相对性突破与质量折价",
         outcome: "第1轮起诉挂靠追索工程款 → 第2轮出具五方竣工验收与三方结算审核书锁定发包人欠款，法官支持发包人在欠付款范围内承担直接清偿责任。",
@@ -322,8 +412,34 @@ const MULTI_TURN_SCENARIOS: [MultiTurnScenario; 8] = [
             ),
         ],
     },
+    // 9. 建设工程 · 擅自使用工程视为合格
     MultiTurnScenario {
-        title: "劳动争议 · 未签合同二倍工资与违法辞退",
+        category: "建设工程",
+        title: "建设工程 · 未完工擅自使用工程视为验收合格",
+        tag: "建工司法解释 · 擅自使用免检",
+        outcome: "第1轮施工方索要商场尾款200万 → 第2轮发包人以消防未验收且地下室渗水抗辩拒付 → 第3轮施工方出具发包人已进驻营业1年公证书，法官依建工司法解释一第14条认定擅自使用视为合格，判令支付尾款。",
+        steps: &[
+            (
+                "第 1 轮：施工方起诉发包人支付商场改造工程尾款200万元",
+                "商业广场精装改造完成，发包人拖延办理竣工验收并拒付200万元结算尾款。",
+                "原告华成装饰工程公司起诉被告大润商业广场公司支付工程尾款200万元及逾期利息。原告主张：双方签订《商场改造工程施工合同》，约定总造价1200万元，合同约定工程完工验收后支付至95%。原告于2023年5月全部完工并报送竣工验收申请，但被告久拖不验，拖欠尾款200万元至今分文未付。",
+            ),
+            (
+                "第 2 轮：发包人答辩称工程未通过正式消防验收且存在渗水瑕疵",
+                "发包人辩称工程未经质监及消防部门验收合格，不具备法定交付使用条件，施工方无权索要尾款。",
+                "【被告大润商业广场公司应诉答辩】\n被告辩称：涉案工程属于大型人员密集场所商业建筑，必须经住建部门消防验收合格后方可投入使用。原告施工存在严重质量缺陷，消防排烟与地下室防水未达标，至今未取得建设工程消防验收合格意见书，工程未经验收合格，付款条件并未成就，原告起诉索款无事实与法律依据，应予驳回。",
+            ),
+            (
+                "第 3 轮：施工方出示发包人已全面进驻营业满1年公证书击碎抗辩",
+                "出具现场招商营业公证书，援引建工解释一第14条：发包人擅自使用的不得以质量不符拒绝付款。",
+                "【原告针对发包人抗辩之质证反击】\n原告提交（2023）京长安内经证字第1892号《公证书》：公证处现场监督保全记录证实，被告早在2023年6月1日便已擅自将涉案全部商场场地交付入驻商户装修开业，至今正常营业已满1年，并持续向入驻商户收取高达数千万元租金及物业费！\n依据《最高人民法院关于审理建设工程施工合同纠纷案件适用法律问题的解释（一）》第十四条明确规定：“建设工程未经竣工验收，发包人擅自使用的，以转移占有建设工程之日为竣工日期；发包人不得以使用部分工程质量不符合约定为由拒绝支付工程价款。”\n被告擅自使用工程长达1年，在法律上依法视为建设工程已竣工验收合格！其以未经验收为由抗辩付款纯属无理耍赖，请求法庭严正驳回其抗辩，判令全额支付工程尾款200万元！",
+            ),
+        ],
+    },
+    // 10. 劳动人事 · 未签合同与违法辞退
+    MultiTurnScenario {
+        category: "劳动人事",
+        title: "劳动人事 · 未签合同二倍工资与违法辞退",
         tag: "劳动争议 · 事实劳动关系与双倍差额",
         outcome: "第1轮起诉未签合同双倍工资与违法辞退赔偿金 → 第2轮出具银行代发工资流水、考勤公证与辞退微信，法官依法全额支持仲裁诉求。",
         steps: &[
@@ -339,9 +455,30 @@ const MULTI_TURN_SCENARIOS: [MultiTurnScenario; 8] = [
             ),
         ],
     },
+    // 11. 劳动人事 · 竞业限制补偿未付失效
     MultiTurnScenario {
-        title: "交通事故 · 交强险先行赔偿与过错打折抗辩",
-        tag: "侵权纠纷 · 法定交强险先行赔偿",
+        category: "劳动人事",
+        title: "劳动人事 · 竞业限制经济补偿未付与违约金免责",
+        tag: "竞业限制 · 连续3个月未付补偿解除",
+        outcome: "第1轮原科技公司索赔跳槽员工竞业违约金50万 → 第2轮员工出示银行流水原单位连续3个月分文未付补偿金，仲裁委依司法解释认定协议已解除，裁决驳回公司全部违约金请求。",
+        steps: &[
+            (
+                "第 1 轮：原用人单位起诉离职技术总监跳槽索赔50万元违约金",
+                "前员工离职后次月入职同行业竞品公司，原单位依《竞业限制协议》索赔50万元高额违约金。",
+                "申请人光云互联科技公司向劳动争议仲裁委申请仲裁，主张被申请人赵某系公司前任核心架构师，双方签订《竞业限制协议》，约定赵某离职后2年内不得入职与公司存在竞争关系的企业，否则须支付违约金50万元。赵某于2023年11月离职后，仅隔1个月即入职主要竞争对手极客云公司，严重违约。申请人请求裁决赵某支付竞业限制违约金50万元，并继续履行竞业限制义务。",
+            ),
+            (
+                "第 2 轮：员工出示银行流水证明公司连续3个月未付补偿金已解除协议",
+                "出具银行工资卡明细，离职后单位分文未付法定补偿，援引劳动争议解释（一）第38条主张协议早已解除。",
+                "【被申请人赵某答辩举证与免责抗辩】\n被申请人当庭出示中国工商银行银行卡2023年11月至2024年3月的全部交易流水清单原件：\n申请人在赵某离职后整整4个月期间，从未向赵某支付过任何一笔竞业限制经济补偿金！\n【法律依据】依据《最高人民法院关于审理劳动争议案件适用法律问题的解释（一）》第三十八条明确规定：“当事人在劳动合同或者保密协议中约定了竞业限制和经济补偿，劳动合同解除或者终止后，因用人单位的原因导致三个月未支付经济补偿，劳动者请求解除竞业限制约定的，人民法院应予支持。”\n原单位既要马儿跑又要马儿不吃草，未依约支付对价补偿长达3个月以上，竞业限制条款早已实质失效解除！赵某依法自由择业无须承担任何违约责任，请求仲裁庭全额驳回申请人的违约金索赔！",
+            ),
+        ],
+    },
+    // 12. 侵权维权 · 交通事故交强险先行赔偿
+    MultiTurnScenario {
+        category: "侵权维权",
+        title: "侵权维权 · 交通事故交强险先行赔偿与过错打折抗辩",
+        tag: "交强险先行赔付 · 不分过错",
         outcome: "第1轮起诉索赔人身损害 → 第2轮保险公司抗辩受害人有次要过错应扣减20% → 第3轮原告援引最高院指导案例第24号，交强险限额内不分过错全额先行赔付，法官判决支持全额交强险。",
         steps: &[
             (
@@ -361,24 +498,81 @@ const MULTI_TURN_SCENARIOS: [MultiTurnScenario; 8] = [
             ),
         ],
     },
+    // 13. 侵权维权 · 医疗损害鉴定
     MultiTurnScenario {
-        title: "房屋租赁 · 提前退租押金抵扣与违约金司法酌减",
-        tag: "房屋租赁 · 提前解约违约金酌减与减损义务",
-        outcome: "第1轮房东起诉没收押金并主张剩余2年租金与高额违约金 → 第2轮租客出示退房交接单与房东重新挂牌出租证据，法官依民法典第585条将违约金酌减至1个月合理空置期并退还多余押金。",
+        category: "侵权维权",
+        title: "侵权维权 · 医疗过失因果关系与鉴定意见认定",
+        tag: "医疗损害 · 封存病历与过错参与度",
+        outcome: "第1轮患方起诉胆囊切除术后横断感染致残索赔35万 → 第2轮医院以已知特异体质并发症抗辩无过错 → 第3轮患方提交医学会鉴定意见书，确认未行胆道探查存在过失且参与度60%，法院支持残疾赔偿金。",
         steps: &[
             (
-                "第 1 轮：房东起诉主张没收押金与巨额违约金",
-                "商铺租期3年月租2万，租客租满1年后提前退租，房东起诉没收4万押金并索要剩余2年租金48万与10万违约金。",
-                "原告出租人李某与被告承租人陈某签订《商铺租赁合同》，约定租期3年（2022年10月至2025年9月），月租金2万元，押金4万元。陈某交清第1年租金后，于2023年10月单方通知退租并搬离。李某起诉要求：1. 依据合同约定没收全部4万元押金；2. 判令被告支付剩余2年全部租金48万元；3. 判令被告支付提前退租违约金10万元。",
+                "第 1 轮：患方起诉医院胆囊切除术致胆管横断感染伤残",
+                "微创胆囊手术后发生胆漏与腹膜炎致八级伤残，起诉附属医院索赔35万元。",
+                "原告刘某起诉被告某三甲附属医院医疗损害责任纠纷。原告陈述：原告因胆囊结石入住被告医院行腹腔镜胆囊切除术，术后突发剧烈腹痛伴高热，经转院抢救确诊为术中胆总管横断伤导致胆汁性腹膜炎及感染性休克，经二次开腹修复修补，遗留严重肠粘连及肝功能损害，构成八级伤残。原告起诉要求被告医院赔偿医疗费、残疾赔偿金及误工费共计35万元。",
             ),
             (
-                "第 2 轮：租客答辩并出示房屋腾退交接单与转租证据",
-                "出示双方签字房屋腾退单、水电结清发票，证明已腾退，且房东已于次月将房屋另租他人，违约金过分高于实际损失。",
-                "【被告承租人陈某应诉答辩与反驳举证】\n1. 《房屋退租设施交接备忘录》：双方已于2023年10月31日现场清点验收，水电物业已全额结清，房屋装修无损，李某已收回钥匙。合同已实质解除，原告无权要求被告给付解除后剩余2年的全部租金！\n2. 《中介重新挂牌出租协议与新租客租赁合同公证书》：原告李某在收回商铺后仅空置20天，已于2023年11月20日以月租2.2万元加价转租给新租客张某，根本不存在所谓2年巨额租金损失！\n3. 【司法酌减申请】依据民法典第五百八十五条及最高人民法院城镇房屋租赁司法解释，出租人负有减损义务，原告既没收4万押金（相当于2个月租金）又主张10万违约金，过分高于造成的实际空置损失（不足1个月），请求人民法院将违约金依法酌减至1个月实际空置损失（2万元），并由已付押金冲抵后，判令原告退还多余的2万元押金！",
+                "第 2 轮：医院答辩称术前已签署知情同意书系解剖变异罕见并发症",
+                "医院辩称手术符合医疗操作常规，患者存在解剖位置变异，术中损伤属于难以预见的并发症。",
+                "【被告医院应诉答辩】\n被告医院辩称：原告术前已充分知晓腹腔镜手术的潜在风险并在《手术知情同意书》上签字确认，知悉胆道损伤系该手术的已知可能并发症之一。术中患者局部炎性水肿严重且存在罕见胆管解剖变异，术者已尽到高度注意义务，并发症发生不等于医疗过失，医院诊疗行为符合医疗规范，请求驳回原告诉请。",
+            ),
+            (
+                "第 3 轮：患方出示共同封存病历及医学会医疗损害鉴定意见书锁定责任",
+                "出具公证封存病历与医学会鉴定意见，确认医院未探查盲切存在过失，过错参与度60%。",
+                "【原告提交医疗损害鉴定意见书及质证意见】\n原告提交在卫健委公证见证下封存的完整病历档案，以及由法院委托市医学会出具的《医疗损害鉴定意见书》（市医鉴字[2024]第028号）：\n【核心鉴定结论】1. 医方在胆囊三角解剖层次不清、炎性重度水肿的情形下，未遵循“辨不清即转开腹”或“术中胆道造影探查”的安全技术规范，盲目施行电凝切断，存在明确医疗过失；2. 医方的医疗过失行为与患者胆总管损伤、术后严重并发症及八级伤残之间存在直接因果关系；3. 综合评定医方医疗过错的原因为主要责任，原因力过失参与度确定为60%！\n依据《民法典》第一千二百一十八条，患者在诊疗活动中受到损害，医疗机构及其医务人员有过错的，由医疗机构承担赔偿责任。请求法庭依法采纳法定鉴定意见，判令被告承担60%全额民事赔偿责任！",
             ),
         ],
     },
+    // 14. 公司治理 · 源码商业秘密侵权
     MultiTurnScenario {
+        category: "公司治理",
+        title: "公司治理 · 软件源码实质性相似与商业秘密侵权",
+        tag: "商业秘密 · 接触+实质相似+代码鉴定",
+        outcome: "第1轮原软件公司起诉离职技术总监带走源码新设公司侵权索赔200万 → 第2轮被告抗辩全新自研独立开发 → 第3轮原告出具司法鉴定意见，代码相似度超90%且连同拼写错误一并复制，法院判令禁令并全额支持赔偿。",
+        steps: &[
+            (
+                "第 1 轮：原告软件公司起诉前技术负责人带走微服务源码换皮销售",
+                "前研发总监离职后成立新公司上线同款SaaS系统，原告起诉侵害商业秘密及软件著作权索赔200万。",
+                "原告网联数智科技公司起诉被告陈某及其新设立的智云时代公司。原告陈述：原告历时三年投资上千万元研发智能仓储WMS管理系统并获得软件著作权，作为核心商业秘密管理。被告陈某原为原告研发部总监，掌握全套源代码及架构设计。陈某离职仅半年便设立智云公司，推出功能界面高度仿冒的竞品软件低价竞标截流原告客户。原告起诉请求判令二被告立即停止侵权、下架软件并连带赔偿200万元。",
+            ),
+            (
+                "第 2 轮：被告答辩称产品由新团队基于开源框架自主独立研发",
+                "被告辩称技术方案属于公知领域，软件系新团队耗时6个月从零独立开发，无任何代码抄袭。",
+                "【被告陈某及智云时代公司应诉答辩】\n被告辩称：涉案仓储软件所采用的分布式架构与通信协议均属于业内通用的SpringCloud开源技术，不属于原告独占的商业秘密。智云公司的软件系入职研发人员基于开源组件独立编写开发，拥有完整独立的开发文档，与原告软件存在本质技术差异，原告指控侵权毫无事实依据，请求驳回原告全部诉请。",
+            ),
+            (
+                "第 3 轮：原告提交国家司法鉴定所源码同一性比对报告与Git日志",
+                "出具代码相似度91.8%司法鉴定意见，指出5处特有拼写错误变量名一致，满足商业秘密侵权要件。",
+                "【原告提交司法鉴定意见书及关键电子物证】\n原告当庭提交司法鉴定中心出具的《计算机软件源代码同一性比对检验报告》（鉴字[2024]知第109号）：\n【铁证如山的比对结论】1. 智云公司软件与原告WMS软件在核心仓储调度引擎模块中，源程序代码行重合度高达91.8%，类结构与算法逻辑完全一致；\n2. 令人震惊的是，在智云公司的源代码中，竟然连同原告工程师当年误写的5处特有变量名称拼写错误（如原告代码中的 `usr_authen_tocken_flg` 与 `warehous_stk_cound`）及内部注释原封不动完全一致！\n3. 提交陈某离职前利用管理员权限非正常拉取下载核心代码仓库的Git审计审计日志。\n依据反不正当竞争法第九条及三十条规定，原告已充分证明“商业秘密存在、被告接触过秘密、被告软件与秘密实质性相似且无合法正当来源”，依法构成商业秘密侵权！提请审判庭签发停止销售禁令并全额支持200万元赔偿！",
+            ),
+        ],
+    },
+    // 15. 公司治理 · 股东知情权查账
+    MultiTurnScenario {
+        category: "公司治理",
+        title: "公司治理 · 股东知情权查阅原始会计账簿与凭证",
+        tag: "股东知情权 · 新公司法57条查账",
+        outcome: "第1轮持股25%股东起诉公司要求查阅原始账簿及记账凭证 → 第2轮控股股东辩称原告开设同业公司存在不正当目的拒绝 → 第3轮股东出具无不正当目的承诺函与前置书面申请，法院依新公司法第57条判令限期提供查阅。",
+        steps: &[
+            (
+                "第 1 轮：小股东起诉公司要求查阅会计账簿及原始记账凭证",
+                "持股25%股东多年未获分红，发现大股东转移资产，起诉要求查阅公司全部会计凭证。",
+                "原告方某系被告宏图物流公司的合法股东，持有公司25%股权。公司成立5年持续对外盈利，但原告从未获得任何利润分红，且发现大股东兼法定代表人私设关联公司进行利益输送。原告于2024年2月向公司发出书面查阅申请，要求查阅自公司成立以来的会计账簿（含总账、明细账）及记账原始凭证。公司逾期拒不提供，原告遂向法院提起股东知情权诉讼，请求判令公司提供上述财务资料供原告及其委托的会计师查阅复制。",
+            ),
+            (
+                "第 2 轮：公司答辩称股东自营同类业务存在不正当目的拒绝查阅",
+                "公司辩称原告配偶开办同类物流运输企业，查阅账簿可能刺探商业秘密损害公司利益，属于法定拒绝情形。",
+                "【被告宏图物流公司应诉答辩】\n被告辩称：公司法规定股东查阅会计账簿不得具有不正当目的。原告之妻系另一家同城同类物流公司的实际控制人，原告查阅公司客户明细与运价账簿具有明显不正当竞争目的，极可能导致公司核心客户流失和商业秘密泄露。公司已向原告发出书面回复拒绝查阅，该拒绝符合法定程序，原告之诉请应予驳回。",
+            ),
+            (
+                "第 3 轮：股东出具前置书面申请与保密承诺函并援引新公司法第57条",
+                "提交书面申请与保密承诺，指出查账系为核查控股股东利益侵占，援引新公司法第57条确认原始凭证查阅权。",
+                "【原告针对不正当目的抗辩之反驳意见】\n原告提交前置《查账申请书》挂号信回执，并当庭签署出具《专项保密承诺函》：\n【法律依据反驳】1. 依据2024年7月1日施行的新《中华人民共和国公司法》第五十七条第二款明确新增规定：“股东要求查阅公司会计账簿、会计凭证的，应当向公司提出书面请求……公司有合理根据认为股东查阅会计账簿、会计凭证有不正当目的，可能损害公司合法利益的，可以拒绝提供查阅。”本案原告配偶经营的企业早已于半年前注销，且原告查阅账簿的核心目的在于核实控股股东侵吞公款、长期不分配利润的客观事实，具有无可辩驳的正当性！\n2. 新《公司法》明确将“会计凭证（含原始凭证和记账凭证）”正式纳入法定股东查阅范围，彻底扫清了过去司法实务中能否查原始凭证的争议！\n3. 原告自愿在法院及注册会计师共同监督下于公司住所地查阅并严守保密义务，请求法院依法保护中小投资者合法知情权，判决限期全面提供查阅！",
+            ),
+        ],
+    },
+    // 16. 强制执行 · 老赖逃废债穿透
+    MultiTurnScenario {
+        category: "强制执行",
         title: "强制执行 · 胜诉生效判决老赖逃废债与全网穿透查控",
         tag: "强制执行 · 总对总查控与追加未实缴股东",
         outcome: "第1轮申请立案与全网查控 → 第2轮总对总查控冻结微信零钱通与车辆 → 第3轮申请追加未实缴出资原股东连带受偿并限高失信，全面兑现胜诉判决真金白银。",
@@ -1224,6 +1418,10 @@ pub fn LegalPage() -> impl IntoView {
     let (timeline_demand_date, set_timeline_demand_date) = create_signal("2024-05-15".to_string());
     let (timeline_sue_date, set_timeline_sue_date) = create_signal("2026-11-20".to_string());
     let (timeline_case_title, set_timeline_case_title) = create_signal("民间借贷纠纷".to_string());
+
+    // 多轮演练剧本分类与搜索过滤信号
+    let (scenario_category_filter, set_scenario_category_filter) = create_signal("全部".to_string());
+    let (scenario_search_query, set_scenario_search_query) = create_signal(String::new());
 
 
     let do_copy_str = move |key: String, text: String| {
@@ -2760,89 +2958,170 @@ blockquote {{
                         })}
 
                         // TAB 2: 多轮演练剧本 (结构化多轮攻防质证脚本，分步骤一键填入与复制)
-                        {move || (sidebar_tab.get() == 2).then(|| view! {
-                            <div>
-                                <div style="font-size: 12px; color: #722ed1; background: #f9f0ff; border: 1px solid #d3adf7; border-radius: 6px; padding: 8px 10px; margin-bottom: 12px; line-height: 1.5;">
-                                    "🎬 典型多轮攻防质证脚本：按轮次点击【📥 填入第X轮】或【📋 复制】，完整演练证据突袭、诉求纠正与心证裁决。"
-                                </div>
-                                {MULTI_TURN_SCENARIOS.iter().enumerate().map(|(s_idx, scenario)| {
-                                    let title = scenario.title;
-                                    let tag = scenario.tag;
-                                    let outcome = scenario.outcome;
-                                    let steps = scenario.steps;
-                                    view! {
-                                        <div style="border: 1px solid #ede4d3; background: #fbfaf7; border-radius: 8px; padding: 10px; margin-bottom: 12px;">
-                                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                                                <div style="font-size: 13px; font-weight: 700; color: #3b2f1e;">{title}</div>
-                                                <div style="display: flex; gap: 6px; align-items: center;">
-                                                    <span style="font-size: 11px; color: #722ed1; background: #f9f0ff; border: 1px solid #d3adf7; padding: 2px 6px; border-radius: 4px; white-space: nowrap;">{tag}</span>
-                                                    <button
-                                                        type="button"
-                                                        on:click=move |_| {
-                                                            if let Some(first_step) = steps.first() {
-                                                                send_message(first_step.2.to_string());
-                                                            }
-                                                        }
-                                                        style="background: linear-gradient(135deg, #722ed1, #9254de); border: none; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; color: #ffffff; cursor: pointer; display: flex; align-items: center; gap: 3px;"
-                                                        title="一键直接发送第1轮案情启动开庭推演"
-                                                    >
-                                                        "⚡ 启动推演"
-                                                    </button>
-                                                </div>
-                                            </div>
-                                            <div style="font-size: 11px; color: #8a6d3b; background: #fffbe6; padding: 4px 8px; border-radius: 4px; line-height: 1.4; margin-bottom: 8px;">
-                                                "【预期走向】" {outcome}
-                                            </div>
+                        {move || (sidebar_tab.get() == 2).then(|| {
+                            let active_cat = scenario_category_filter.get();
+                            let q = scenario_search_query.get().trim().to_lowercase();
+                            let categories = ["全部", "民间借贷", "买卖合同", "房产租赁", "建设工程", "劳动人事", "侵权维权", "公司治理", "强制执行"];
 
-                                            <div style="display: flex; flex-direction: column; gap: 8px;">
-                                                {steps.iter().enumerate().map(|(step_idx, (step_title, step_desc, step_text))| {
-                                                    let step_title = *step_title;
-                                                    let step_desc = *step_desc;
-                                                    let step_text = *step_text;
-                                                    let key = format!("sc-{}-{}", s_idx, step_idx);
-                                                    let key_c = key.clone();
-                                                    let is_copied = move || copied_key.get() == key_c;
-                                                    let round_num = step_idx + 1;
-                                                    view! {
-                                                        <div style="background: #ffffff; border: 1px solid #e8e8e8; border-radius: 6px; padding: 8px 10px;">
-                                                            <div style="font-size: 12px; font-weight: 600; color: #262626; margin-bottom: 2px;">
-                                                                {step_title}
-                                                            </div>
-                                                            <div style="font-size: 11px; color: #8c8c8c; margin-bottom: 6px;">
-                                                                {step_desc}
-                                                            </div>
-                                                            <div style="display: flex; gap: 6px; justify-content: flex-end;">
-                                                                <button
-                                                                    type="button"
-                                                                    on:click=move |_| do_copy(key.clone(), step_text)
-                                                                    style="background: #fafafa; border: 1px solid #d9d9d9; padding: 3px 8px; border-radius: 4px; font-size: 11px; color: #595959; cursor: pointer;"
-                                                                >
-                                                                    {move || if is_copied() { "✅ 已复制" } else { "📋 复制" }}
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    on:click=move |_| do_insert(step_text)
-                                                                    style="background: #722ed1; border: none; padding: 3px 10px; border-radius: 4px; font-size: 11px; font-weight: 600; color: #ffffff; cursor: pointer;"
-                                                                >
-                                                                    "📥 填入第" {round_num} "轮"
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    on:click=move |_| send_message(step_text.to_string())
-                                                                    style="background: #1677ff; border: none; padding: 3px 10px; border-radius: 4px; font-size: 11px; font-weight: 600; color: #ffffff; cursor: pointer;"
-                                                                    title="直接发送本轮质证攻防内容至法庭"
-                                                                >
-                                                                    "🚀 立即发送"
-                                                                </button>
-                                                            </div>
-                                                        </div>
-                                                    }
-                                                }).collect_view()}
-                                            </div>
-                                        </div>
+                            let filtered_scenarios: Vec<(usize, &MultiTurnScenario)> = MULTI_TURN_SCENARIOS
+                                .iter()
+                                .enumerate()
+                                .filter(|(_, scenario)| {
+                                    if active_cat != "全部" && scenario.category != active_cat {
+                                        return false;
                                     }
-                                }).collect_view()}
-                            </div>
+                                    if q.is_empty() {
+                                        return true;
+                                    }
+                                    scenario.title.to_lowercase().contains(&q)
+                                        || scenario.tag.to_lowercase().contains(&q)
+                                        || scenario.outcome.to_lowercase().contains(&q)
+                                        || scenario.category.to_lowercase().contains(&q)
+                                        || scenario.steps.iter().any(|(st, sd, tx)| {
+                                            st.to_lowercase().contains(&q)
+                                                || sd.to_lowercase().contains(&q)
+                                                || tx.to_lowercase().contains(&q)
+                                        })
+                                })
+                                .collect();
+
+                            view! {
+                                <div>
+                                    <div style="font-size: 12px; color: #722ed1; background: #f9f0ff; border: 1px solid #d3adf7; border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; line-height: 1.5;">
+                                        "🎬 典型多轮攻防质证剧本：覆盖民商事实务全案由，按轮次点击【🚀 立即发送】或【📥 填入第X轮】，完整演练证据突袭、诉求纠正与心证裁决。"
+                                    </div>
+
+                                    // 分类筛选 Pills 栏
+                                    <div style="display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px;">
+                                        {categories.iter().map(|&cat| {
+                                            let cat_str = cat.to_string();
+                                            let is_active = move || scenario_category_filter.get() == cat_str;
+                                            view! {
+                                                <button
+                                                    type="button"
+                                                    on:click=move |_| set_scenario_category_filter.set(cat.to_string())
+                                                    style=move || {
+                                                        let active = is_active();
+                                                        let bg = if active { "#722ed1" } else { "#ffffff" };
+                                                        let color = if active { "#ffffff" } else { "#595959" };
+                                                        let border = if active { "1px solid #722ed1" } else { "1px solid #d9d9d9" };
+                                                        format!("padding: 2px 7px; border-radius: 10px; font-size: 10px; font-weight: 500; cursor: pointer; transition: all .2s; background: {bg}; color: {color}; border: {border};")
+                                                    }
+                                                >
+                                                    {cat}
+                                                </button>
+                                            }
+                                        }).collect_view()}
+                                    </div>
+
+                                    // 搜索筛选输入框
+                                    <div style="margin-bottom: 10px;">
+                                        <input
+                                            type="text"
+                                            placeholder="🔍 检索剧本案由、关键词或争议焦点..."
+                                            prop:value=move || scenario_search_query.get()
+                                            on:input=move |e| set_scenario_search_query.set(event_target_value(&e))
+                                            style="width: 100%; box-sizing: border-box; padding: 4px 8px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 11px;"
+                                        />
+                                    </div>
+
+                                    {if filtered_scenarios.is_empty() {
+                                        view! {
+                                            <div style="text-align: center; padding: 20px 10px; font-size: 12px; color: #8c8c8c; background: #fafafa; border-radius: 8px; border: 1px dashed #d9d9d9;">
+                                                "未检索到匹配的场景剧本，请尝试更换关键词或点击上方【全部】标签。"
+                                            </div>
+                                        }.into_view()
+                                    } else {
+                                        filtered_scenarios.into_iter().map(|(s_idx, scenario)| {
+                                            let title = scenario.title;
+                                            let tag = scenario.tag;
+                                            let category = scenario.category;
+                                            let outcome = scenario.outcome;
+                                            let steps = scenario.steps;
+                                            view! {
+                                                <div style="border: 1px solid #ede4d3; background: #fbfaf7; border-radius: 8px; padding: 10px; margin-bottom: 12px;">
+                                                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 4px;">
+                                                        <div style="font-size: 13px; font-weight: 700; color: #3b2f1e; line-height: 1.4; flex: 1;">
+                                                            {title}
+                                                        </div>
+                                                        <button
+                                                            type="button"
+                                                            on:click=move |_| {
+                                                                if let Some(first_step) = steps.first() {
+                                                                    send_message(first_step.2.to_string());
+                                                                }
+                                                            }
+                                                            style="background: linear-gradient(135deg, #722ed1, #9254de); border: none; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; color: #ffffff; cursor: pointer; display: flex; align-items: center; gap: 3px; white-space: nowrap; flex-shrink: 0;"
+                                                            title="一键直接发送第1轮案情启动开庭推演"
+                                                        >
+                                                            "⚡ 启动推演"
+                                                        </button>
+                                                    </div>
+
+                                                    <div style="display: flex; gap: 4px; align-items: center; margin-bottom: 6px; flex-wrap: wrap;">
+                                                        <span style="font-size: 10px; color: #722ed1; background: #f9f0ff; border: 1px solid #d3adf7; padding: 1px 6px; border-radius: 4px; white-space: nowrap;">
+                                                            {category}
+                                                        </span>
+                                                        <span style="font-size: 10px; color: #8a6d3b; background: #fffbe6; border: 1px solid #ffe58f; padding: 1px 6px; border-radius: 4px; white-space: nowrap;">
+                                                            {tag}
+                                                        </span>
+                                                    </div>
+
+                                                    <div style="font-size: 11px; color: #595959; background: #f5f5f5; border: 1px solid #e8e8e8; padding: 5px 8px; border-radius: 4px; line-height: 1.4; margin-bottom: 8px;">
+                                                        "【预期走向】" {outcome}
+                                                    </div>
+
+                                                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                                                        {steps.iter().enumerate().map(|(step_idx, (step_title, step_desc, step_text))| {
+                                                            let step_title = *step_title;
+                                                            let step_desc = *step_desc;
+                                                            let step_text = *step_text;
+                                                            let key = format!("sc-{}-{}", s_idx, step_idx);
+                                                            let key_c = key.clone();
+                                                            let is_copied = move || copied_key.get() == key_c;
+                                                            let round_num = step_idx + 1;
+                                                            view! {
+                                                                <div style="background: #ffffff; border: 1px solid #e8e8e8; border-radius: 6px; padding: 8px 10px;">
+                                                                    <div style="font-size: 12px; font-weight: 600; color: #262626; margin-bottom: 2px;">
+                                                                        {step_title}
+                                                                    </div>
+                                                                    <div style="font-size: 11px; color: #8c8c8c; margin-bottom: 6px;">
+                                                                        {step_desc}
+                                                                    </div>
+                                                                    <div style="display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap;">
+                                                                        <button
+                                                                            type="button"
+                                                                            on:click=move |_| do_copy(key.clone(), step_text)
+                                                                            style="background: #fafafa; border: 1px solid #d9d9d9; padding: 3px 8px; border-radius: 4px; font-size: 11px; color: #595959; cursor: pointer; white-space: nowrap; flex-shrink: 0;"
+                                                                        >
+                                                                            {move || if is_copied() { "✅ 已复制" } else { "📋 复制" }}
+                                                                        </button>
+                                                                        <button
+                                                                            type="button"
+                                                                            on:click=move |_| do_insert(step_text)
+                                                                            style="background: #722ed1; border: none; padding: 3px 10px; border-radius: 4px; font-size: 11px; font-weight: 600; color: #ffffff; cursor: pointer; white-space: nowrap; flex-shrink: 0;"
+                                                                        >
+                                                                            "📥 填入第" {round_num} "轮"
+                                                                        </button>
+                                                                        <button
+                                                                            type="button"
+                                                                            on:click=move |_| send_message(step_text.to_string())
+                                                                            style="background: #1677ff; border: none; padding: 3px 10px; border-radius: 4px; font-size: 11px; font-weight: 600; color: #ffffff; cursor: pointer; white-space: nowrap; flex-shrink: 0;"
+                                                                            title="直接发送本轮质证攻防内容至法庭"
+                                                                        >
+                                                                            "🚀 立即发送"
+                                                                        </button>
+                                                                    </div>
+                                                                </div>
+                                                            }
+                                                        }).collect_view()}
+                                                    </div>
+                                                </div>
+                                            }
+                                        }).collect_view().into_view()
+                                    }}
+                                </div>
+                            }
                         })}
 
                         // TAB 3: 🛠️ 诉讼工具箱 (诉讼费/保全费试算与文书一键生成)
