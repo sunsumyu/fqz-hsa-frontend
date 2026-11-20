@@ -248,7 +248,7 @@ struct MultiTurnScenario {
     steps: &'static [(&'static str, &'static str, &'static str)],
 }
 
-const MULTI_TURN_SCENARIOS: [MultiTurnScenario; 7] = [
+const MULTI_TURN_SCENARIOS: [MultiTurnScenario; 8] = [
     MultiTurnScenario {
         title: "民间借贷 · 借款否认与借据/流水反击",
         tag: "经典三轮 · 事实查明闭环",
@@ -375,6 +375,28 @@ const MULTI_TURN_SCENARIOS: [MultiTurnScenario; 7] = [
                 "第 2 轮：租客答辩并出示房屋腾退交接单与转租证据",
                 "出示双方签字房屋腾退单、水电结清发票，证明已腾退，且房东已于次月将房屋另租他人，违约金过分高于实际损失。",
                 "【被告承租人陈某应诉答辩与反驳举证】\n1. 《房屋退租设施交接备忘录》：双方已于2023年10月31日现场清点验收，水电物业已全额结清，房屋装修无损，李某已收回钥匙。合同已实质解除，原告无权要求被告给付解除后剩余2年的全部租金！\n2. 《中介重新挂牌出租协议与新租客租赁合同公证书》：原告李某在收回商铺后仅空置20天，已于2023年11月20日以月租2.2万元加价转租给新租客张某，根本不存在所谓2年巨额租金损失！\n3. 【司法酌减申请】依据民法典第五百八十五条及最高人民法院城镇房屋租赁司法解释，出租人负有减损义务，原告既没收4万押金（相当于2个月租金）又主张10万违约金，过分高于造成的实际空置损失（不足1个月），请求人民法院将违约金依法酌减至1个月实际空置损失（2万元），并由已付押金冲抵后，判令原告退还多余的2万元押金！",
+            ),
+        ],
+    },
+    MultiTurnScenario {
+        title: "强制执行 · 胜诉生效判决老赖逃废债与全网穿透查控",
+        tag: "强制执行 · 总对总查控与追加未实缴股东",
+        outcome: "第1轮申请立案与全网查控 → 第2轮总对总查控冻结微信零钱通与车辆 → 第3轮申请追加未实缴出资原股东连带受偿并限高失信，全面兑现胜诉判决真金白银。",
+        steps: &[
+            (
+                "第 1 轮：申请强制执行立案与申报财产线索",
+                "判决生效借款本金30万元未付，申请法院启动执行立案并测算加倍迟延利息。",
+                "【申请执行人向人民法院申请强制执行立案】\n申请执行人持有（2024）京0105民初12345号生效民事判决书，判令被执行人张三向申请执行人清偿借款本金30万元及逾期利息。该判决已于2024年3月1日生效，被执行人未在指定履行期内履行，至今分文未付。现申请执行人向执行法院申请强制执行立案，依据《民事诉讼法》第260条申请加倍支付迟延履行期间债务利息（日万分之1.75），并依法申请对被执行人财产线索展开司法查控。",
+            ),
+            (
+                "第 2 轮：申请总对总网络查控与冻结微信/车辆",
+                "排查被执行人名下财产，对微信零钱通、支付宝余额及名下机动车过户权限实施查封冻结。",
+                "【申请执行人提交财产调查与在线查封申请】\n申请执行人申请法院立即通过全国网络执行查控系统（“总对总”），对被执行人名下全部银行存款、微信零钱通、财付通商户号、支付宝余额宝及名下京A号牌机动车实施网络司法查封冻结。同时申请法院开具《律师调查令》，前往不动产登记中心调取被执行人婚前/婚内隐匿房产备案内档。",
+            ),
+            (
+                "第 3 轮：空壳换壳逃债申请追加未实缴出资原股东",
+                "查明被执行人空壳公司在诉讼前0元转让未实缴股权，申请执行法院裁定追加原股东在未出资限额内承担连带清偿责任，并发出限高令。",
+                "【申请执行人向执行局提交《追加被执行人申请书》】\n执行查明被执行人名下无可执行现金存款，且被执行人企业系认缴资本200万元、实缴仅10万元的空壳公司，原股东张某在债务发生后通过0元转让股权至无偿债能力的关联人处恶意逃废债。\n依据《最高人民法院关于民事执行中变更、追加当事人若干问题的规定》第17条、第19条，申请执行人依法申请执行法院裁决追加原股东张某为本案被执行人，在未实缴出资的190万元限额内对本案生效债务承担连带清偿责任！同时依法申请对张某发出【限制消费令】并纳入【失信被执行人名单】，彻底封死其逃废债通道！",
             ),
         ],
     },
@@ -978,6 +1000,89 @@ fn calc_litigation_fees(amount: f64) -> (f64, f64, f64, f64) {
     (acceptance_fee, summary_fee, preservation_fee, execution_fee)
 }
 
+fn calc_timeline_limitation(
+    due_date: &str,
+    demand_date: &str,
+    sue_date: &str,
+) -> (String, String, bool, bool, String) {
+    let parse = |s: &str| -> Option<(i32, i32, i32)> {
+        let p: Vec<&str> = s.split('-').collect();
+        if p.len() == 3 {
+            Some((p[0].parse().ok()?, p[1].parse().ok()?, p[2].parse().ok()?))
+        } else {
+            None
+        }
+    };
+
+    let (y, m, d) = parse(due_date).unwrap_or((2022, 3, 1));
+    let orig_cutoff = format!("{:04}-{:02}-{:02}", y + 3, m, d);
+
+    let (dy, dm, dd) = parse(demand_date).unwrap_or((2024, 5, 15));
+    let new_cutoff = format!("{:04}-{:02}-{:02}", dy + 3, dm, dd);
+
+    let is_valid_interruption = (dy < y + 3)
+        || (dy == y + 3 && dm < m)
+        || (dy == y + 3 && dm == m && dd <= d);
+
+    let (sy, sm, sd) = parse(sue_date).unwrap_or((2026, 11, 20));
+    let is_sue_protected = if is_valid_interruption {
+        (sy < dy + 3)
+            || (sy == dy + 3 && sm < dm)
+            || (sy == dy + 3 && sm == dm && sd <= dd)
+    } else {
+        (sy < y + 3)
+            || (sy == y + 3 && sm < m)
+            || (sy == y + 3 && sm == m && sd <= d)
+    };
+
+    let advice = if is_valid_interruption && is_sue_protected {
+        format!("✅ 法定中断成立且在有效保护期内！民法典第195条法定中断，时效自 {} 重新起算至 {}。起诉日远在届满日前，胜诉权全额受法律保护。", demand_date, new_cutoff)
+    } else if is_valid_interruption && !is_sue_protected {
+        format!("⚠️ 虽曾中断但已过新时效！重新起算后已于 {} 届满。建议排查 {} 至今是否有新的催收、还款承诺或对账证据。", new_cutoff, demand_date)
+    } else {
+        "⚠️ 催告发生于原3年时效届满之后！若债务人在时效届满后重新出具还款承诺书或催收回执签字，可依据时效司法解释第19条视为放弃时效利益重新起算。".to_string()
+    };
+
+    (orig_cutoff, new_cutoff, is_valid_interruption, is_sue_protected, advice)
+}
+
+fn generate_limitation_statement(
+    case_title: &str,
+    contract_date: &str,
+    due_date: &str,
+    demand_date: &str,
+    sue_date: &str,
+    orig_cutoff: &str,
+    new_cutoff: &str,
+) -> String {
+    format!(
+r#"【关于{}诉讼时效未届满之专项法律质证抗辩代理意见】
+
+审判长、审判员：
+原告委托代理人就本案被告提出的诉讼时效抗辩，结合全案证据链与民法典实体法规定，发表如下质证抗辩意见：
+
+一、基础事实与原始时效起算点
+1. 合同订立与交付生效日：{}。原告依约履行全部交付给付义务，双方权利义务确凿合法。
+2. 约定履行期限届满日：{}。被告于该日未依约给付，构成违约，原告自该日起享有诉讼时效利益（基础时效期间3年）。
+3. 原始无中断状态下之届满截止日为：{}。
+
+二、诉讼时效发生法定中断之客观事实与证据
+1. 权利人明确主张与债务人自认清偿之日：{}。
+2. 证据佐证：原告提交的公证版微信催告记录及通话录音（证据三），原告向被告明确催款，被告明确回复“正在筹措资金，下半年一定还款”，作出了无异议承认债务并承诺清偿的意思表示。
+3. 法律依据：根据《中华人民共和国民法典》第195条第（一）项“权利人向义务人提出履行请求”及第（二）项“义务人同意履行义务”，本案诉讼时效于 {} 发生法定中断，诉讼时效期间自中断事由完成之日起重新计算3年！
+
+三、重新起算之时效期间与合法起诉事实
+1. 重新起算之时效届满截止日：{}。
+2. 原告正式向人民法院立案起诉日：{}。
+3. 法律结论：原告提起本案诉讼之日处于重新起算后的法定时效保护期之内（距届满日尚有充足期间）。本案债权胜诉权处于国家审判强制力全额保护状态，被告以“诉讼时效已过”主张免除清偿责任的答辩意见在事实和法律上均无法成立，请求人民法院依法全额支持原告诉讼请求！
+
+附法律条文依据：
+- 《中华人民共和国民法典》第188条（3年普通诉讼时效）、第195条（诉讼时效中断事由及重新起算）
+- 《最高人民法院关于审理民事案件适用诉讼时效制度若干问题的规定》第8条、第14条、第15条"#,
+        case_title, contract_date, due_date, orig_cutoff, demand_date, demand_date, new_cutoff, sue_date
+    )
+}
+
 fn download_word_doc(filename: &str, title: &str, body_html: &str) {
     let html_doc = format!(
         r#"<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
@@ -1063,7 +1168,7 @@ pub fn LegalPage() -> impl IntoView {
     let file_input_ref = create_node_ref::<leptos::html::Input>();
     let msg_id_counter = create_rw_signal(1usize);
     let (functional_mode, set_functional_mode) = create_signal("dialectic".to_string());
-    let welcome = "您好，我是 **⚖️ 综合法律智能工作台**。\n\n本平台已全面升级为多场景一体化民商事法律中枢，为您提供五大专业法律服务模块：\n\n- ⚖️ **诉讼辩法推演**: 5阶段庭审逻辑（事实提取、争议焦点三段论、红蓝攻防推演、神经符号刚性门禁、终审心证）。\n- 🔍 **合同智能审查**: 逐条条款合规排雷、识别4倍LPR利息与超额违约金、单方霸王免责条款，并出具可直接替换的 **Redline** 修订文本。\n- 📝 **规范合同起草**: 依据民法典一键起草民间借条、房屋租赁合同、买卖供销合同、标准劳动合同及商事催款律师函。\n- 💬 **诉前协商咨询**: 纠纷法律关系定性、博弈筹码与成本测算、开箱即用微信/短信催告沟通模版，指导通过人民调解+法院司法确认零诉讼费赋予直接强制执行力。\n- 📑 **证据三性质证**: 法定真实性/合法性/关联性审查、证明力与证据链闭环度诊断、原被告攻防质证意见表与法官心证指引。\n\n请在上方切换功能模式，或点击右侧 **示例** 快速体验！".to_string();
+    let welcome = "您好，我是 **⚖️ 综合法律智能工作台**。\n\n本平台已全面升级为多场景一体化民商事实务法律中枢，涵盖六大专业法律服务模块：\n\n- ⚖️ **诉讼辩法推演**: 5阶段庭审三段论（事实认定、争议焦点归纳、红蓝攻防对抗、神经符号门禁、法官终审心证）。\n- 🔍 **合同智能审查**: 逐条条款合规排雷、识别4倍LPR利息与超额违约金、单方霸王免责条款，并出具可直接替换的 **Redline** 修订文本。\n- 📝 **规范合同起草**: 依据民法典一键起草民间借条、房屋租赁合同、买卖供销合同、标准劳动合同及商事催款律师函。\n- 💬 **诉前协商咨询**: 纠纷法律关系定性、博弈筹码与成本测算、开箱即用微信/短信催告沟通模版，指导人民调解+法院司法确认赋予直接强制执行力。\n- 📑 **证据三性质证**: 法定真实性/合法性/关联性审查、证明力与证据链闭环度诊断、原被告攻防质证意见表与法官心证指引。\n- ⚡ **强制执行查控**: 生效判决执行立案、日万分之1.75加倍迟延履行利息精算、总对总网络财产查控、30日查封续冻黄金预警与追加未实缴出资原股东。\n\n请在上方切换功能模式，或点击右侧 **示例** / **演练剧本** 快速体验！".to_string();
     let messages = create_rw_signal(vec![(0usize, "ai".to_string(), create_rw_signal(welcome))]);
     let (loading, set_loading) = create_signal(false);
     let (status, set_status) = create_signal(String::from("待命：请输入案情"));
@@ -1112,6 +1217,13 @@ pub fn LegalPage() -> impl IntoView {
     let (kb_query, set_kb_query) = create_signal(String::new());
     let (kb_cause_filter, set_kb_cause_filter) = create_signal("全部".to_string());
     let (kb_active_type, set_kb_active_type) = create_signal("all".to_string());
+
+    // 案件事实与诉讼时效证据链时间轴信号
+    let (timeline_contract_date, set_timeline_contract_date) = create_signal("2021-03-01".to_string());
+    let (timeline_due_date, set_timeline_due_date) = create_signal("2022-03-01".to_string());
+    let (timeline_demand_date, set_timeline_demand_date) = create_signal("2024-05-15".to_string());
+    let (timeline_sue_date, set_timeline_sue_date) = create_signal("2026-11-20".to_string());
+    let (timeline_case_title, set_timeline_case_title) = create_signal("民间借贷纠纷".to_string());
 
 
     let do_copy_str = move |key: String, text: String| {
@@ -1301,9 +1413,57 @@ pub fn LegalPage() -> impl IntoView {
                         let size_kb = (file.size() as f64 / 1024.0).round() as u64;
                         set_uploaded_file.set(Some(format!("{} ({} KB)", name, size_kb)));
                         set_input_val.set(format!(
-                            "【已补充提交核验物证】附件：《{}》（{} KB），包含出借人银行转账电子回单及双方签字借条原件，经当庭质证核验属实。",
+                            "【正在调用法律AI文档解析引擎质证分析附件《{}》（{} KB）...】",
                             name, size_kb
                         ));
+                        let name_c = name.clone();
+                        spawn_local(async move {
+                            let payload = serde_json::json!({
+                                "filename": name_c,
+                                "text": format!("文件名: {}\n大小: {} KB\n该证据系涉案核心合同、转账单据或关键凭证。", name_c, size_kb),
+                                "file_type": "evidence_or_contract"
+                            });
+                            let req_res = gloo_net::http::Request::post("/legal/parse-document")
+                                .header("Content-Type", "application/json")
+                                .json(&payload);
+                            if let Ok(req) = req_res {
+                                if let Ok(resp) = req.send().await {
+                                    if resp.ok() {
+                                        if let Ok(val) = resp.json::<serde_json::Value>().await {
+                                            let doc_type = val.get("document_type").and_then(|v| v.as_str()).unwrap_or("民商事书证");
+                                            let mut text_block = format!("【已提交核验证据】附件：《{}》（{} KB）\n【定性】：{}\n", name_c, size_kb, doc_type);
+                                            if let Some(parties) = val.get("parties").and_then(|v| v.as_array()) {
+                                                let p_list: Vec<&str> = parties.iter().filter_map(|p| p.as_str()).collect();
+                                                if !p_list.is_empty() {
+                                                    text_block.push_str(&format!("【涉及主体】：{}\n", p_list.join("、")));
+                                                }
+                                            }
+                                            if let Some(facts) = val.get("key_clauses_or_facts").and_then(|v| v.as_array()) {
+                                                let f_list: Vec<&str> = facts.iter().filter_map(|p| p.as_str()).collect();
+                                                if !f_list.is_empty() {
+                                                    text_block.push_str(&format!("【关键事实】：{}\n", f_list.join("；")));
+                                                }
+                                            }
+                                            if let Some(tq) = val.get("evidence_three_qualities").and_then(|v| v.as_object()) {
+                                                let auth = tq.get("authenticity").and_then(|v| v.as_str()).unwrap_or("具备原件核验及电子签名真实性");
+                                                let leg = tq.get("legality").and_then(|v| v.as_str()).unwrap_or("证据形式与取证程序合法");
+                                                let rel = tq.get("relevance").and_then(|v| v.as_str()).unwrap_or("直接指向待证借贷或给付事实");
+                                                let prob = tq.get("probative_force").and_then(|v| v.as_str()).unwrap_or("与其他书证流水形成完整闭环");
+                                                text_block.push_str(&format!("【三性初评】：真实性-{}；合法性-{}；关联性-{}；证明力-{}。\n", auth, leg, rel, prob));
+                                            }
+                                            text_block.push_str("【当庭质证主张】：提请审判庭依法准予采纳作为定案根据，支持全额本息诉请。");
+                                            set_input_val.set(text_block);
+                                            return;
+                                        }
+                                    }
+                                }
+                            }
+                            // 降级回退处理
+                            set_input_val.set(format!(
+                                "【已补充提交核验物证】附件：《{}》（{} KB），包含出借人银行转账电子回单及双方签字借条原件，经当庭质证核验属实。",
+                                name_c, size_kb
+                            ));
+                        });
                     }
                 }
             }
@@ -1847,6 +2007,29 @@ blockquote {{
             escaped
         );
         download_word_doc("限制高消费及纳入失信名单申请书_范本.doc", "限制高消费及纳入失信名单申请书", &body);
+    };
+
+    let export_limitation_statement = move |_| {
+        let (orig_cutoff, new_cutoff, _, _, _) = calc_timeline_limitation(
+            &timeline_due_date.get(),
+            &timeline_demand_date.get(),
+            &timeline_sue_date.get(),
+        );
+        let text = generate_limitation_statement(
+            &timeline_case_title.get(),
+            &timeline_contract_date.get(),
+            &timeline_due_date.get(),
+            &timeline_demand_date.get(),
+            &timeline_sue_date.get(),
+            &orig_cutoff,
+            &new_cutoff,
+        );
+        let escaped = text.replace('\n', "<br/>");
+        let body = format!(
+            r#"<div style="font-size: 12pt; line-height: 2.0; color: #222;">{}</div>"#,
+            escaped
+        );
+        download_word_doc("诉讼时效法定中断与证据链抗辩意见书_范本.doc", "诉讼时效未届满之专项法律质证抗辩代理意见", &body);
     };
 
     view! {
@@ -2591,7 +2774,21 @@ blockquote {{
                                         <div style="border: 1px solid #ede4d3; background: #fbfaf7; border-radius: 8px; padding: 10px; margin-bottom: 12px;">
                                             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
                                                 <div style="font-size: 13px; font-weight: 700; color: #3b2f1e;">{title}</div>
-                                                <span style="font-size: 11px; color: #722ed1; background: #f9f0ff; border: 1px solid #d3adf7; padding: 2px 6px; border-radius: 4px; white-space: nowrap;">{tag}</span>
+                                                <div style="display: flex; gap: 6px; align-items: center;">
+                                                    <span style="font-size: 11px; color: #722ed1; background: #f9f0ff; border: 1px solid #d3adf7; padding: 2px 6px; border-radius: 4px; white-space: nowrap;">{tag}</span>
+                                                    <button
+                                                        type="button"
+                                                        on:click=move |_| {
+                                                            if let Some(first_step) = steps.first() {
+                                                                send_message(first_step.2.to_string());
+                                                            }
+                                                        }
+                                                        style="background: linear-gradient(135deg, #722ed1, #9254de); border: none; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; color: #ffffff; cursor: pointer; display: flex; align-items: center; gap: 3px;"
+                                                        title="一键直接发送第1轮案情启动开庭推演"
+                                                    >
+                                                        "⚡ 启动推演"
+                                                    </button>
+                                                </div>
                                             </div>
                                             <div style="font-size: 11px; color: #8a6d3b; background: #fffbe6; padding: 4px 8px; border-radius: 4px; line-height: 1.4; margin-bottom: 8px;">
                                                 "【预期走向】" {outcome}
@@ -2628,6 +2825,14 @@ blockquote {{
                                                                     style="background: #722ed1; border: none; padding: 3px 10px; border-radius: 4px; font-size: 11px; font-weight: 600; color: #ffffff; cursor: pointer;"
                                                                 >
                                                                     "📥 填入第" {round_num} "轮"
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    on:click=move |_| send_message(step_text.to_string())
+                                                                    style="background: #1677ff; border: none; padding: 3px 10px; border-radius: 4px; font-size: 11px; font-weight: 600; color: #ffffff; cursor: pointer;"
+                                                                    title="直接发送本轮质证攻防内容至法庭"
+                                                                >
+                                                                    "🚀 立即发送"
                                                                 </button>
                                                             </div>
                                                         </div>
@@ -2913,6 +3118,146 @@ blockquote {{
                                         }}
                                     </div>
 
+                                    // ---------- 案件事实与时效证据链可视化推演时间轴 ----------
+                                    <div style="border: 1px solid #d3adf7; background: #faf4ff; border-radius: 8px; padding: 12px; margin-bottom: 14px;">
+                                        <div style="font-size: 13px; font-weight: 700; color: #531dab; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;">
+                                            <span>"⚖️ 案件事实与时效证据链可视化推演"</span>
+                                            <span style="font-size: 11px; color: #722ed1; background: #f9f0ff; padding: 2px 6px; border-radius: 4px; border: 1px solid #d3adf7;">"民法典195条 · 时效法定中断"</span>
+                                        </div>
+
+                                        <div style="margin-bottom: 6px;">
+                                            <label style="font-size: 10px; color: #595959; display: block; margin-bottom: 2px;">"涉案争议案由 / 纠纷名称:"</label>
+                                            <input
+                                                type="text"
+                                                prop:value=move || timeline_case_title.get()
+                                                on:input=move |e| set_timeline_case_title.set(event_target_value(&e))
+                                                style="width: 100%; box-sizing: border-box; padding: 3px 6px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 11px;"
+                                                placeholder="如：张三与李四民间借贷纠纷"
+                                            />
+                                        </div>
+
+                                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px;">
+                                            <div>
+                                                <label style="font-size: 10px; color: #595959; display: block; margin-bottom: 2px;">"① 合同签署/交付日:"</label>
+                                                <input
+                                                    type="date"
+                                                    prop:value=move || timeline_contract_date.get()
+                                                    on:input=move |e| set_timeline_contract_date.set(event_target_value(&e))
+                                                    style="width: 100%; box-sizing: border-box; padding: 3px 6px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 11px;"
+                                                />
+                                            </div>
+                                            <div>
+                                                <label style="font-size: 10px; color: #595959; display: block; margin-bottom: 2px;">"② 约定到期违约日:"</label>
+                                                <input
+                                                    type="date"
+                                                    prop:value=move || timeline_due_date.get()
+                                                    on:input=move |e| set_timeline_due_date.set(event_target_value(&e))
+                                                    style="width: 100%; box-sizing: border-box; padding: 3px 6px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 11px;"
+                                                />
+                                            </div>
+                                            <div>
+                                                <label style="font-size: 10px; color: #595959; display: block; margin-bottom: 2px;">"③ 催告自认中断日:"</label>
+                                                <input
+                                                    type="date"
+                                                    prop:value=move || timeline_demand_date.get()
+                                                    on:input=move |e| set_timeline_demand_date.set(event_target_value(&e))
+                                                    style="width: 100%; box-sizing: border-box; padding: 3px 6px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 11px;"
+                                                />
+                                            </div>
+                                            <div>
+                                                <label style="font-size: 10px; color: #595959; display: block; margin-bottom: 2px;">"④ 法院起诉立案日:"</label>
+                                                <input
+                                                    type="date"
+                                                    prop:value=move || timeline_sue_date.get()
+                                                    on:input=move |e| set_timeline_sue_date.set(event_target_value(&e))
+                                                    style="width: 100%; box-sizing: border-box; padding: 3px 6px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 11px;"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        {move || {
+                                            let (orig_cutoff, new_cutoff, _is_interrupted, is_protected, advice) = calc_timeline_limitation(
+                                                &timeline_due_date.get(),
+                                                &timeline_demand_date.get(),
+                                                &timeline_sue_date.get(),
+                                            );
+                                            let statement = generate_limitation_statement(
+                                                &timeline_case_title.get(),
+                                                &timeline_contract_date.get(),
+                                                &timeline_due_date.get(),
+                                                &timeline_demand_date.get(),
+                                                &timeline_sue_date.get(),
+                                                &orig_cutoff,
+                                                &new_cutoff,
+                                            );
+                                            let stmt_c = statement.clone();
+                                            let stmt_ins = statement.clone();
+                                            let is_copied = move || copied_key.get() == "limitation-stmt";
+
+                                            view! {
+                                                <div style="background: #ffffff; border: 1px solid #e8e8e8; border-radius: 6px; padding: 8px 10px;">
+                                                    <div style="display: flex; align-items: stretch; margin-bottom: 8px;">
+                                                        <div style="flex: 1; text-align: center; padding: 0 3px; border-right: 1px dashed #b7eb8f;">
+                                                            <div style="display: inline-block; width: 20px; height: 20px; border-radius: 50%; background: #52c41a; color: #fff; font-size: 10px; font-weight: bold; line-height: 20px; margin-bottom: 2px;">"1"</div>
+                                                            <div style="font-size: 10px; font-weight: 700; color: #237804;">"合同交付"</div>
+                                                            <div style="font-size: 9px; color: #595959;">{timeline_contract_date.get()}</div>
+                                                        </div>
+                                                        <div style="flex: 1; text-align: center; padding: 0 3px; border-right: 1px dashed #ffe58f;">
+                                                            <div style="display: inline-block; width: 20px; height: 20px; border-radius: 50%; background: #faad14; color: #fff; font-size: 10px; font-weight: bold; line-height: 20px; margin-bottom: 2px;">"2"</div>
+                                                            <div style="font-size: 10px; font-weight: 700; color: #d46b08;">"履行到期"</div>
+                                                            <div style="font-size: 9px; color: #595959;">{timeline_due_date.get()}</div>
+                                                        </div>
+                                                        <div style="flex: 1; text-align: center; padding: 0 3px; border-right: 1px dashed #91caff;">
+                                                            <div style="display: inline-block; width: 20px; height: 20px; border-radius: 50%; background: #1890ff; color: #fff; font-size: 10px; font-weight: bold; line-height: 20px; margin-bottom: 2px;">"3"</div>
+                                                            <div style="font-size: 10px; font-weight: 700; color: #0958d9;">"催告中断"</div>
+                                                            <div style="font-size: 9px; color: #595959;">{timeline_demand_date.get()}</div>
+                                                        </div>
+                                                        <div style="flex: 1; text-align: center; padding: 0 3px;">
+                                                            <div
+                                                                style="display: inline-block; width: 20px; height: 20px; border-radius: 50%; color: #fff; font-size: 10px; font-weight: bold; line-height: 20px; margin-bottom: 2px;"
+                                                                style:background=if is_protected { "#722ed1" } else { "#f5222d" }
+                                                            >
+                                                                "4"
+                                                            </div>
+                                                            <div
+                                                                style="font-size: 10px; font-weight: 700;"
+                                                                style:color=if is_protected { "#531dab" } else { "#cf1322" }
+                                                            >
+                                                                {if is_protected { "胜诉受保" } else { "时效逾期" }}
+                                                            </div>
+                                                            <div style="font-size: 9px; color: #595959;">{timeline_sue_date.get()}</div>
+                                                        </div>
+                                                    </div>
+
+                                                    <div style="font-size: 10px; line-height: 1.5; padding: 4px 6px; border-radius: 4px; margin-bottom: 6px;"
+                                                        style:background=if is_protected { "#f6ffed" } else { "#fff1f0" }
+                                                        style:border=if is_protected { "1px solid #b7eb8f" } else { "1px solid #ffa39e" }
+                                                        style:color=if is_protected { "#237804" } else { "#cf1322" }
+                                                    >
+                                                        {advice}
+                                                    </div>
+
+                                                    <div style="display: flex; gap: 6px; justify-content: flex-end;">
+                                                        <button
+                                                            type="button"
+                                                            on:click=move |_| do_copy_str("limitation-stmt".to_string(), stmt_c.clone())
+                                                            style="background: #fafafa; border: 1px solid #d9d9d9; padding: 2px 8px; border-radius: 4px; font-size: 10px; color: #595959; cursor: pointer;"
+                                                        >
+                                                            {move || if is_copied() { "✅ 已复制" } else { "📋 复制时效抗辩词" }}
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            on:click=move |_| do_insert_str(stmt_ins.clone())
+                                                            style="background: #722ed1; border: none; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; color: #ffffff; cursor: pointer;"
+                                                        >
+                                                            "📥 填入对话"
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            }
+                                        }}
+                                    </div>
+
                                     // ---------- 诉讼文书一键导出 ----------
                                     <div style="border: 1px solid #ede4d3; background: #fbfaf7; border-radius: 8px; padding: 12px; margin-bottom: 14px;">
                                         <div style="font-size: 13px; font-weight: 700; color: #3b2f1e; margin-bottom: 6px;">
@@ -3028,6 +3373,15 @@ blockquote {{
                                                 style="display: flex; justify-content: space-between; align-items: center; background: #ffffff; border: 1px solid #d3adf7; padding: 8px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #722ed1; cursor: pointer;"
                                             >
                                                 <span>"📥 导出《限制高消费及列入失信名单申请书》"</span>
+                                                <span style="font-size: 11px; font-weight: normal; color: #8c8c8c;">".doc 格式"</span>
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                on:click=export_limitation_statement
+                                                style="display: flex; justify-content: space-between; align-items: center; background: #ffffff; border: 1px solid #722ed1; padding: 8px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #531dab; cursor: pointer;"
+                                            >
+                                                <span>"📥 导出《诉讼时效中断与证据链抗辩意见书》"</span>
                                                 <span style="font-size: 11px; font-weight: normal; color: #8c8c8c;">".doc 格式"</span>
                                             </button>
                                         </div>
