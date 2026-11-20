@@ -19,13 +19,15 @@ const STAGES: [(&str, &str); 5] = [
     ("⚖️", "法官心证"),
 ];
 
-/// 🏛️ 法律 Agent 四大核心业务功能模式
-const FUNCTIONAL_MODES: [(&str, &str, &str, &str); 4] = [
+/// 🏛️ 法律 Agent 五大核心业务功能模式
+const FUNCTIONAL_MODES: [(&str, &str, &str, &str); 5] = [
     ("dialectic", "⚖️ 诉讼辩法推演", "5阶段法庭审理三段论 · 事实证据审查 · 红蓝攻防 · 神经符号门禁 · 法官终审心证", "#8a6d3b"),
     ("contract_review", "🔍 合同智能审查", "逐条合规排雷 · 违约责任失衡 · 4倍LPR与管辖陷阱排查 · 可替换Redline红线", "#0958d9"),
     ("contract_draft", "📝 规范合同起草", "民法典规范合规 · 借条/租赁/买卖/劳动合同/正式催款律师函一键生成", "#389e0d"),
     ("consultation", "💬 诉前协商咨询", "纠纷法律关系定性 · 阶梯式谈判话术 · 微信短信取证模板 · 司法确认零成本执行", "#722ed1"),
+    ("evidence_examination", "📑 证据三性质证", "法定真实性/合法性/关联性审查 · 攻防质证挑刺意见 · 证据链闭环度诊断与补强方案", "#d46b08"),
 ];
+
 
 /// 合同审查专属案例
 const REVIEW_SAMPLE_CASES: [(&str, &str); 4] = [
@@ -86,6 +88,27 @@ const CONSULTATION_SAMPLE_CASES: [(&str, &str); 4] = [
         "买方签收了价值20万元的货物后已拖欠货款达半年，每次催讨都以'上游没回款'为由拖延。请问如何制定一套既能保全证据又能施压促和的阶梯式沟通策略？分期和解协议需要约定哪些防坑条款？",
     ),
 ];
+
+/// 证据质证与审查专属案例
+const EVIDENCE_SAMPLE_CASES: [(&str, &str); 4] = [
+    (
+        "民间借贷 · 仅有转账凭单与投资款抗辩质证",
+        "原告持有20万元银行转账电子回单，转账用途附言为空白，无书面借条。原告称系口头借款，被告答辩称该款项实为双方共同投资餐饮项目的合伙投资款而非借款。请对原告转账凭证进行法定三性质证审查，评估证明力瑕疵，并给出被告质证抗辩话术与法官采信尺度指引。",
+    ),
+    (
+        "买卖合同 · 送货单仅有仓管签字且无授权",
+        "原告提交4份《物资送货签收单》，载明交付价值35万元钢材，签字人仅为被告施工现场仓管员王强，加盖项目部收货资料章。被告抗辩称王强无权代表公司签收，拒绝承认送货事实。请对该送货单进行三性质证，围绕表见代理要件分析证明力，并出具证据补强清单。",
+    ),
+    (
+        "劳动争议 · 仅有微信转账发薪与踢出工作群",
+        "员工李某申请劳动仲裁主张未签合同二倍工资及违法辞退2N赔偿金。提交的证据仅有招商银行每月15000元代发工资明细、钉钉考勤打卡截图及HR微信通知'明天不用来了'的聊天记录。公司抗辩双方仅为外包协作关系且微信未实名认证。请对李某全套证据进行法定三性与证据链闭环度诊断。",
+    ),
+    (
+        "建设工程 · 实际施工人突破相对性证据链",
+        "实际施工人王某挂靠总包承建主体工程，持有劳务班组点工单、施工日志、总包出具的欠付120万元结算确认书，以及发包人与总包五方联合竣工验收合格备案表。发包人抗辩称对总包已全额结算付款。请审查实际施工人突破合同相对性起诉发包人的证据链是否达到闭环标准。",
+    ),
+];
+
 
 /// 业务人群角色身份定义
 const USER_ROLES: [(&str, &str, &str, &str); 5] = [
@@ -726,6 +749,40 @@ fn generate_loan_iou(lender: &str, borrower: &str, id_card: &str, amount: f64, r
     )
 }
 
+fn generate_appeal_brief(served_date: &str, first_court: &str, case_no: &str, ground: &str) -> String {
+    let ground_detail = match ground {
+        "fact_error" => "一审判决事实认定不清、证据采信存在根本性错误。被上诉人仅提供无借款字样的转账回单，上诉人已提供合伙协议与聊天备忘录证实基础法律关系系合伙投资，一审法院将反证责任强加于上诉人，违背最高人民法院指导案例第72号举证责任分配规则。",
+        "law_error" => "一审判决适用法律错误。一审判决支持了年利率24%及额外每月2%的咨询服务费，综合实际年化利率达48%，公然违反民间借贷司法解释关于4倍LPR法定最高保护上限，超出部分属于违法高利，依法应予撤销并全额剔除折抵本金。",
+        _ => "一审判决严重违反法定程序。涉案工程属于必须追加发包人查明欠付款项的必要共同诉讼案件，一审法院剥夺当事人辩论权且未依法追加必要共同诉讼人，管辖异议程序存在严重瑕疵，依法应当发回重审。",
+    };
+    format!(
+"【民事上诉状 · 规范范本】
+上诉人（原审被告/原告）：张三，住北京市朝阳区……
+被上诉人（原审原告/被告）：李四，住北京市海淀区……
+
+上诉人因不服 {} 于 {} 送达的 {} 民事判决，依法在法定15日上诉期内提起上诉。
+
+上诉请求：
+1. 依法撤销 {} 作出的 {} 民事判决第一项、第二项；
+2. 依法改判驳回被上诉人的全部一审原审诉讼请求，或依法裁定将本案发回原审法院重新审理；
+3. 本案一审、二审诉讼费用均由被上诉人承担。
+
+事实与理由：
+{}
+综上所述，一审判决认定事实不清、适用法律错误。根据《中华人民共和国民事诉讼法》第一百七十一条、第一百七十七条第一款第（二）项及第（三）项规定，特向贵院提起上诉，请求依法查明事实，公正改判！
+
+此致
+某市中级人民法院
+
+上诉人（签字捺印）：张三
+签署日期：2024年  月  日",
+        first_court, served_date, case_no,
+        first_court, case_no,
+        ground_detail
+    )
+}
+
+
 
 fn new_legal_session_id() -> String {
     format!("legal-{}", uuid::Uuid::new_v4())
@@ -888,7 +945,7 @@ pub fn LegalPage() -> impl IntoView {
     let file_input_ref = create_node_ref::<leptos::html::Input>();
     let msg_id_counter = create_rw_signal(1usize);
     let (functional_mode, set_functional_mode) = create_signal("dialectic".to_string());
-    let welcome = "您好，我是 **⚖️ 综合法律智能工作台**。\n\n本平台已全面升级为多场景一体化民商事法律中枢，为您提供四大专业法律服务模块：\n\n- ⚖️ **诉讼辩法推演**: 5阶段庭审逻辑（事实提取、争议焦点三段论、红蓝攻防推演、神经符号刚性门禁、终审心证）。\n- 🔍 **合同智能审查**: 逐条条款合规排雷、识别4倍LPR利息与超额违约金、单方霸王免责条款，并出具可直接替换的 **Redline** 修订文本。\n- 📝 **规范合同起草**: 依据民法典一键起草民间借条、房屋租赁合同、买卖供销合同、标准劳动合同及商事催款律师函。\n- 💬 **诉前协商咨询**: 纠纷法律关系定性、博弈筹码与成本测算、开箱即用微信/短信催告沟通模版，指导通过人民调解+法院司法确认零诉讼费赋予直接强制执行力。\n\n请在上方切换功能模式，或点击右侧 **示例** 快速体验！".to_string();
+    let welcome = "您好，我是 **⚖️ 综合法律智能工作台**。\n\n本平台已全面升级为多场景一体化民商事法律中枢，为您提供五大专业法律服务模块：\n\n- ⚖️ **诉讼辩法推演**: 5阶段庭审逻辑（事实提取、争议焦点三段论、红蓝攻防推演、神经符号刚性门禁、终审心证）。\n- 🔍 **合同智能审查**: 逐条条款合规排雷、识别4倍LPR利息与超额违约金、单方霸王免责条款，并出具可直接替换的 **Redline** 修订文本。\n- 📝 **规范合同起草**: 依据民法典一键起草民间借条、房屋租赁合同、买卖供销合同、标准劳动合同及商事催款律师函。\n- 💬 **诉前协商咨询**: 纠纷法律关系定性、博弈筹码与成本测算、开箱即用微信/短信催告沟通模版，指导通过人民调解+法院司法确认零诉讼费赋予直接强制执行力。\n- 📑 **证据三性质证**: 法定真实性/合法性/关联性审查、证明力与证据链闭环度诊断、原被告攻防质证意见表与法官心证指引。\n\n请在上方切换功能模式，或点击右侧 **示例** 快速体验！".to_string();
     let messages = create_rw_signal(vec![(0usize, "ai".to_string(), create_rw_signal(welcome))]);
     let (loading, set_loading) = create_signal(false);
     let (status, set_status) = create_signal(String::from("待命：请输入案情"));
@@ -919,10 +976,17 @@ pub fn LegalPage() -> impl IntoView {
     let (gen_rate, set_gen_rate) = create_signal(12.0f64);
     let (gen_term_months, set_gen_term_months) = create_signal(12u32);
 
+    // 一审判决诊断与上诉评估信号
+    let (appeal_served_date, set_appeal_served_date) = create_signal("2024-05-10".to_string());
+    let (appeal_ground, set_appeal_ground) = create_signal("fact_error".to_string());
+    let (appeal_first_court, set_appeal_first_court) = create_signal("某区基层人民法院".to_string());
+    let (appeal_case_number, set_appeal_case_number) = create_signal("（2024）京0105民初12345号".to_string());
+
     // 法规与案例智库检索信号
     let (kb_query, set_kb_query) = create_signal(String::new());
     let (kb_cause_filter, set_kb_cause_filter) = create_signal("全部".to_string());
     let (kb_active_type, set_kb_active_type) = create_signal("all".to_string());
+
 
     let do_copy_str = move |key: String, text: String| {
         let script = format!("navigator.clipboard.writeText({})", serde_json::to_string(&text).unwrap_or_default());
@@ -978,12 +1042,14 @@ pub fn LegalPage() -> impl IntoView {
             "contract_review" => "【模式：合同审查】\n",
             "contract_draft" => "【模式：合同起草】\n",
             "consultation" => "【模式：诉前咨询】\n",
+            "evidence_examination" => "【模式：证据质证】\n",
             _ => "【模式：诉讼推演】\n",
         };
         let start_status = match mode.as_str() {
             "contract_review" => "正在审查合同条款与排查红线...".to_string(),
             "contract_draft" => "正在依据民法典起草合同草案...".to_string(),
             "consultation" => "正在评估维权筹码与定制协商方案...".to_string(),
+            "evidence_examination" => "正在审查证据真实性、合法性与关联性...".to_string(),
             _ => "正在提交案情并展开辩法推演...".to_string(),
         };
         set_status.set(start_status);
@@ -1181,6 +1247,12 @@ pub fn LegalPage() -> impl IntoView {
                 "法律关系定性 · 阶梯式谈判话术 · 微信短信取证模板 · 司法确认指引",
                 "Argus Pre-litigation Negotiation Advisor (争议解决谈判专长版)",
                 format!("诉前调解方案_{}.doc", short_sid),
+            ),
+            "evidence_examination" => (
+                "法庭举证质证意见对照表与证据链闭环审查报告",
+                "证据法定三性审查 · 证明力挑刺与攻防对抗 · 举证责任分配 · 证据补强清单",
+                "Argus Evidence Examiner (法庭举证质证专长版)",
+                format!("证据质证意见表_{}.doc", short_sid),
             ),
             _ => (
                 "民商事法律辩法意见书与裁判预判报告",
@@ -1513,6 +1585,76 @@ blockquote {{
         download_word_doc("规范借款合同及送达确认书_范本.doc", "规范借款合同（借据协议）及法定送达地址确认书", body);
     };
 
+    let export_evidence_matrix = move |_| {
+        let body = r#"<p><b>案由：</b>民商事诉讼纠纷   <b>审查对象：</b>涉案全套证据链及法庭质证攻防意见表</p>
+<table border="1" cellpadding="8" style="border-collapse: collapse; width: 100%; font-size: 11pt;">
+    <tr style="background: #f0f0f0;">
+        <th style="width: 15%;">证据名称与种类</th>
+        <th style="width: 25%;">证明目的与待证事实</th>
+        <th style="width: 20%;">法定三性审查 (真/合/关)</th>
+        <th style="width: 25%;">法庭质证对抗意见 (挑刺与反驳)</th>
+        <th style="width: 15%;">法官心证与采信尺度</th>
+    </tr>
+    <tr>
+        <td><b>《借条原件》</b><br/>(书证)</td>
+        <td>证明双方存在民间借贷合意，约定本金20万元及借期1年</td>
+        <td>真实性认可（有被告亲笔签字捺印）；合法性认可；关联性与借贷法律关系直接关联</td>
+        <td><b>被告挑刺：</b>认可签字真实性，但抗辩该借条系受胁迫出具或系合伙投资款，无实际资金交付，要求原告出示出资凭证。</td>
+        <td>结合银行流水综合认定。借条作为直接证据证明力极高，若无反证通常直接采信。</td>
+    </tr>
+    <tr>
+        <td><b>银行转账回单</b><br/>(电子数据)</td>
+        <td>证明款项已于2023年5月全额划入借款人指定账户，实践合同生效</td>
+        <td>真实性认可（网银防伪码验真）；合法性认可；关联性直接证明款项交付事实</td>
+        <td><b>被告挑刺：</b>认可收到款项，但附言为空白，款项性质实为归还此前货款，非借款交付（最高院第72号指导案例反证）。</td>
+        <td>转账事实成立，若被告提出实质抗辩需举证反驳，否则依转账回单认定款项已交付。</td>
+    </tr>
+    <tr>
+        <td><b>微信催款对账截图</b><br/>(电子数据)</td>
+        <td>证明到期后原告多次主张债权，借款人自认债务，诉讼时效法定中断</td>
+        <td>真实性需核对微信号实名信息与原始聊天载体；合法性合法；与诉讼时效中断直接关联</td>
+        <td><b>被告挑刺：</b>对方未出示原始微信载体，无法核实微信号实名认证主体，截屏可能存在选择性删减，不认可真实性。</td>
+        <td>当庭核验微信实名认证与原始记录，核实无误且有借款人回复“下月还你”的，认定发生时效中断。</td>
+    </tr>
+    <tr>
+        <td><b>送货单仓管签收单</b><br/>(书证)</td>
+        <td>证明货物已送达施工现场，买受人经办人已验收签收，完成货物交付</td>
+        <td>签名真实，但买方主张签字人仅为临时工无授权委托书，涉嫌表见代理争议</td>
+        <td><b>被告挑刺：</b>王某非公司法定代表人且无授权委托书，印章为资料章非公章，不构成职务行为。</td>
+        <td>依最高院第142号案例，处于特定施工现场的工作人员签字具有代理权外观，认定构成表见代理。</td>
+    </tr>
+</table>
+
+<h2>证据链闭环审查诊断结论：</h2>
+<ol style="line-height: 1.8;">
+    <li><b>合同合意要件：</b>借据真实合法，合意要件成立；</li>
+    <li><b>标的物交付要件：</b>银行转账回单证明款项实际交付，实践生效要件齐备；</li>
+    <li><b>违约事实要件：</b>借期届满未清偿事实清楚，微信对账记录佐证债务自认；</li>
+    <li><b>补强建议措施：</b>建议向法院申请开具律师调查令，调取借款人微信实名认证档案与银行完整对账流水，防止抗辩突袭。</li>
+</ol>
+
+<div class="sign-box">
+    <p>质证律师（签名）：__________________</p>
+    <p>日期：2026年 ____ 月 ____ 日</p>
+</div>"#;
+        download_word_doc("法庭举证质证意见表_规范范本.doc", "法庭举证质证意见对照表与证据链闭环审查报告", body);
+    };
+
+    let export_appeal_brief = move |_| {
+        let text = generate_appeal_brief(
+            &appeal_served_date.get(),
+            &appeal_first_court.get(),
+            &appeal_case_number.get(),
+            &appeal_ground.get(),
+        );
+        let escaped = text.replace('\n', "<br/>");
+        let body = format!(
+            r#"<div style="font-size: 12pt; line-height: 2.0; color: #222;">{}</div>"#,
+            escaped
+        );
+        download_word_doc("民事上诉状_规范范本.doc", "民 事 上 诉 状", &body);
+    };
+
     view! {
         <div class="page-container" style="background: #f5f3ee; padding: 24px; height: 100%; display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden;">
             // ---------- 头部 ----------
@@ -1523,6 +1665,7 @@ blockquote {{
                             "contract_review" => "🔍 合同智能审查工作台",
                             "contract_draft" => "📝 规范合同起草工作台",
                             "consultation" => "💬 诉前协商与调解顾问",
+                            "evidence_examination" => "📑 证据三性质证工作台",
                             _ => "⚖️ 法律辩法智能体",
                         }}
                         <span style="font-size: 12px; font-weight: 500; color: #8a6d3b; background: #f3e8d2; padding: 2px 10px; border-radius: 10px;">
@@ -1530,6 +1673,7 @@ blockquote {{
                                 "contract_review" => "条款排雷 · 4倍LPR与管辖陷阱 · Redline修订",
                                 "contract_draft" => "民法典合规 · 借条/租赁/买卖/劳动/律师函",
                                 "consultation" => "博弈筹码评估 · 微信取证模板 · 司法确认",
+                                "evidence_examination" => "法定三性审查 · 质证攻防对抗 · 证据链闭环",
                                 _ => "民商事诉讼 · 三段论 · 红蓝对抗",
                             }}
                         </span>
@@ -1630,6 +1774,12 @@ blockquote {{
                             ("♟️", "阶梯博弈"),
                             ("📱", "沟通模板"),
                             ("📝", "司法确认"),
+                        ],
+                        "evidence_examination" => vec![
+                            ("🔍", "三性审查"),
+                            ("⚔️", "质证挑刺"),
+                            ("⛓️", "证据链诊断"),
+                            ("🛡️", "补强建议"),
                         ],
                         _ => STAGES.to_vec(),
                     };
@@ -1866,6 +2016,46 @@ blockquote {{
                                             </button>
                                         </div>
                                     }.into_view(),
+                                    "evidence_examination" => view! {
+                                        <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                                            <button
+                                                type="button"
+                                                on:click=move |_| do_insert(EVIDENCE_SAMPLE_CASES[0].1)
+                                                disabled=move || loading.get()
+                                                style="background: #e6f7ff; border: 1px solid #91d5ff; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #0958d9; cursor: pointer;"
+                                                title="一键填入仅有转账凭据民间借贷合意质证"
+                                            >
+                                                "📜 借条转账三性质证"
+                                            </button>
+                                            <button
+                                                type="button"
+                                                on:click=move |_| do_insert(EVIDENCE_SAMPLE_CASES[1].1)
+                                                disabled=move || loading.get()
+                                                style="background: #fff7e6; border: 1px solid #ffd591; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #d46b08; cursor: pointer;"
+                                                title="一键填入送货单现场经办人签字表见代理质证"
+                                            >
+                                                "📑 送货单表见代理质证"
+                                            </button>
+                                            <button
+                                                type="button"
+                                                on:click=move |_| do_insert(EVIDENCE_SAMPLE_CASES[2].1)
+                                                disabled=move || loading.get()
+                                                style="background: #f6ffed; border: 1px solid #b7eb8f; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #389e0d; cursor: pointer;"
+                                                title="一键填入仅有微信流水与钉钉打卡劳动争议证据链"
+                                            >
+                                                "💼 劳动用工微信流水质证"
+                                            </button>
+                                            <button
+                                                type="button"
+                                                on:click=move |_| do_insert(EVIDENCE_SAMPLE_CASES[3].1)
+                                                disabled=move || loading.get()
+                                                style="background: #f9f0ff; border: 1px solid #d3adf7; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #722ed1; cursor: pointer;"
+                                                title="一键填入实际施工人突破相对性起诉发包人证据闭环"
+                                            >
+                                                "🏗️ 突破相对性证据闭环"
+                                            </button>
+                                        </div>
+                                    }.into_view(),
                                     _ => view! {
                                         <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
                                             <input
@@ -1967,6 +2157,7 @@ blockquote {{
                                     "contract_review" => "粘贴待审查的合同文本或具体条款（例如：借款协议中约定月息3%违约金按日1%，且押金一概不退...）",
                                     "contract_draft" => "描述您需要起草的合同或法律文书要求（例如：起草一份借款协议，出借20万元，期限1年，利息合规...）",
                                     "consultation" => "描述您遇到的纠纷困境与目前掌握的材料（例如：朋友欠我10万元快3年了一直拖延，微信不回，该怎么通过谈判和合法手段要回...）",
+                                    "evidence_examination" => "输入或粘贴待审查的涉案证据凭证（例如：借条文本、银行转账电子回单明细、微信催讨截图、送货签收单等）...",
                                     _ => "请出具具体的证据文本（如借条原件条款、银行电子回单明细、微信催讨记录等）或点击上方凭证模板调取...",
                                 }
                                 style="flex: 1; resize: none; border: 1px solid #d9d9d9; border-radius: 8px; padding: 10px; font-size: 14px; font-family: inherit;"
@@ -1985,6 +2176,7 @@ blockquote {{
                                         "contract_review" => "开始审查",
                                         "contract_draft" => "起草草案",
                                         "consultation" => "生成方案",
+                                        "evidence_examination" => "开始质证",
                                         _ => "提交辩法",
                                     }
                                 }}
@@ -2063,12 +2255,14 @@ blockquote {{
                                 "contract_review" => &REVIEW_SAMPLE_CASES,
                                 "contract_draft" => &DRAFT_SAMPLE_CASES,
                                 "consultation" => &CONSULTATION_SAMPLE_CASES,
+                                "evidence_examination" => &EVIDENCE_SAMPLE_CASES,
                                 _ => &SAMPLE_CASES,
                             };
                             let tip = match cur_mode.as_str() {
                                 "contract_review" => "点击下方典型高危合同条款，一键发起智能合规审查与Redline排雷：",
                                 "contract_draft" => "点击下方规范需求，一键起草民商事合同与正式催款律师函：",
                                 "consultation" => "点击下方典型纠纷困境，一键生成诉前博弈策略与沟通话术模板：",
+                                "evidence_examination" => "点击下方典型证据凭证案情，一键发起法定三性审查与举证质证攻防对抗：",
                                 _ => "点击下方案情可快速发起民商事诉讼起诉主张：",
                             };
                             view! {
@@ -2536,6 +2730,24 @@ blockquote {{
                                                 <span>"📥 导出《规范借款合同及送达确认书》"</span>
                                                 <span style="font-size: 11px; font-weight: normal; color: #8c8c8c;">".doc 格式"</span>
                                             </button>
+
+                                            <button
+                                                type="button"
+                                                on:click=export_evidence_matrix
+                                                style="display: flex; justify-content: space-between; align-items: center; background: #ffffff; border: 1px solid #ffd591; padding: 8px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #d46b08; cursor: pointer;"
+                                            >
+                                                <span>"📥 导出《举证质证意见表与证据链报告》"</span>
+                                                <span style="font-size: 11px; font-weight: normal; color: #8c8c8c;">".doc 格式"</span>
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                on:click=export_appeal_brief
+                                                style="display: flex; justify-content: space-between; align-items: center; background: #ffffff; border: 1px solid #ff7875; padding: 8px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #f5222d; cursor: pointer;"
+                                            >
+                                                <span>"📥 导出《二审民事上诉状》(规范范本)"</span>
+                                                <span style="font-size: 11px; font-weight: normal; color: #8c8c8c;">".doc 格式"</span>
+                                            </button>
                                         </div>
                                     </div>
 
@@ -2821,7 +3033,123 @@ blockquote {{
                                         }}
                                     </div>
 
-                                    // ---------- 立案管辖权法定指引 ----------
+                                    // ---------- 一审裁判诊断与二审上诉评估卡片 ----------
+                                    <div style="border: 1px solid #ede4d3; background: #fbfaf7; border-radius: 8px; padding: 12px; margin-bottom: 14px;">
+                                        <div style="font-size: 13px; font-weight: 700; color: #3b2f1e; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;">
+                                            <span>"🏛️ 一审裁判诊断与二审上诉评估"</span>
+                                            <span style="font-size: 11px; color: #cf1322; background: #fff1f0; padding: 2px 6px; border-radius: 4px;">"民诉法171条 · 15天上诉期"</span>
+                                        </div>
+
+                                        <div style="display: flex; gap: 8px; margin-bottom: 6px;">
+                                            <div style="flex: 1;">
+                                                <label style="font-size: 11px; color: #595959; display: block; margin-bottom: 2px;">"判决书送达日期:"</label>
+                                                <input
+                                                    type="date"
+                                                    prop:value=move || appeal_served_date.get()
+                                                    on:input=move |e| set_appeal_served_date.set(event_target_value(&e))
+                                                    style="width: 100%; box-sizing: border-box; padding: 4px 6px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 11px;"
+                                                />
+                                            </div>
+                                            <div style="flex: 1.2;">
+                                                <label style="font-size: 11px; color: #595959; display: block; margin-bottom: 2px;">"一审法院名称:"</label>
+                                                <input
+                                                    type="text"
+                                                    prop:value=move || appeal_first_court.get()
+                                                    on:input=move |e| set_appeal_first_court.set(event_target_value(&e))
+                                                    style="width: 100%; box-sizing: border-box; padding: 4px 6px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 11px;"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <div style="display: flex; gap: 8px; margin-bottom: 6px;">
+                                            <div style="flex: 1;">
+                                                <label style="font-size: 11px; color: #595959; display: block; margin-bottom: 2px;">"一审判决案号:"</label>
+                                                <input
+                                                    type="text"
+                                                    prop:value=move || appeal_case_number.get()
+                                                    on:input=move |e| set_appeal_case_number.set(event_target_value(&e))
+                                                    style="width: 100%; box-sizing: border-box; padding: 4px 6px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 11px;"
+                                                />
+                                            </div>
+                                            <div style="flex: 1.2;">
+                                                <label style="font-size: 11px; color: #595959; display: block; margin-bottom: 2px;">"核心上诉抗辩事由:"</label>
+                                                <select
+                                                    prop:value=move || appeal_ground.get()
+                                                    on:change=move |e| set_appeal_ground.set(event_target_value(&e))
+                                                    style="width: 100%; box-sizing: border-box; padding: 4px 6px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 11px;"
+                                                >
+                                                    <option value="fact_error">"事实认定不清 / 采信错误 (指导案例72号)"</option>
+                                                    <option value="law_error">"适用法律错误 / 超4倍LPR (指导案例131号)"</option>
+                                                    <option value="proc_error">"严重违反法定程序 / 遗漏当事人 (指导案例103号)"</option>
+                                                </select>
+                                            </div>
+                                        </div>
+
+                                        // 15天上诉截止日测算与文书操作
+                                        {move || {
+                                            let s_date = appeal_served_date.get();
+                                            let parts: Vec<&str> = s_date.split('-').collect();
+                                            let deadline_str = if parts.len() == 3 {
+                                                let y: i32 = parts[0].parse().unwrap_or(2024);
+                                                let m: i32 = parts[1].parse().unwrap_or(5);
+                                                let d: i32 = parts[2].parse().unwrap_or(10);
+                                                let days_in_month = match m {
+                                                    2 => if (y % 4 == 0 && y % 100 != 0) || y % 400 == 0 { 29 } else { 28 },
+                                                    4 | 6 | 9 | 11 => 30,
+                                                    _ => 31,
+                                                };
+                                                let (nd, nm, ny) = if d + 15 > days_in_month {
+                                                    let next_d = d + 15 - days_in_month;
+                                                    let next_m = if m == 12 { 1 } else { m + 1 };
+                                                    let next_y = if m == 12 { y + 1 } else { y };
+                                                    (next_d, next_m, next_y)
+                                                } else {
+                                                    (d + 15, m, y)
+                                                };
+                                                format!("{:04}-{:02}-{:02}", ny, nm, nd)
+                                            } else {
+                                                "待输入送达日期".to_string()
+                                            };
+
+                                            let brief_text = generate_appeal_brief(
+                                                &appeal_served_date.get(),
+                                                &appeal_first_court.get(),
+                                                &appeal_case_number.get(),
+                                                &appeal_ground.get(),
+                                            );
+                                            let brief_text_c = brief_text.clone();
+                                            let brief_text_ins = brief_text.clone();
+                                            let is_copied = move || copied_key.get() == "appeal-brief";
+
+                                            view! {
+                                                <div style="background: #ffffff; border: 1px solid #e8e8e8; border-radius: 6px; padding: 8px 10px; font-size: 11px; line-height: 1.6;">
+                                                    <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed #f0f0f0; padding-bottom: 3px;">
+                                                        <span style="color: #595959;">"15日上诉法定截止日:"</span>
+                                                        <b style="color: #cf1322; font-size: 12px;">{deadline_str}</b>
+                                                    </div>
+                                                    <div style="font-size: 10px; color: #cf1322; background: #fff1f0; border: 1px solid #ffa39e; padding: 4px 6px; border-radius: 4px; margin-top: 5px; line-height: 1.4;">
+                                                        "⚠️ 《民事诉讼法》第171条：不服第一审判决的上诉期为15日（不变法定程序期间）。逾期未向上级法院递交上诉状的，一审判决即发生法律效力并进入强制执行程序！"
+                                                    </div>
+                                                    <div style="display: flex; gap: 6px; justify-content: flex-end; margin-top: 8px;">
+                                                        <button
+                                                            type="button"
+                                                            on:click=move |_| do_copy_str("appeal-brief".to_string(), brief_text_c.clone())
+                                                            style="background: #fafafa; border: 1px solid #d9d9d9; padding: 3px 8px; border-radius: 4px; font-size: 10px; color: #595959; cursor: pointer;"
+                                                        >
+                                                            {move || if is_copied() { "✅ 已复制" } else { "📋 复制上诉状范本" }}
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            on:click=move |_| do_insert_str(brief_text_ins.clone())
+                                                            style="background: #cf1322; border: none; padding: 3px 10px; border-radius: 4px; font-size: 10px; font-weight: 600; color: #ffffff; cursor: pointer;"
+                                                        >
+                                                            "📥 填入对话"
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            }
+                                        }}
+                                    </div>
                                     <div style="background: #ffffff; border: 1px solid #e8e8e8; border-radius: 8px; padding: 10px 12px; font-size: 11px; color: #595959; line-height: 1.6;">
                                         <div style="font-weight: 700; color: #3b2f1e; margin-bottom: 4px;">"🏛️ 法定管辖法院速查指引"</div>
                                         <div>"• <b>合同纠纷：</b>被告住所地或合同履行地基层法院（民诉法第24条）"</div>
