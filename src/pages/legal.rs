@@ -19,13 +19,14 @@ const STAGES: [(&str, &str); 5] = [
     ("⚖️", "法官心证"),
 ];
 
-/// 🏛️ 法律 Agent 五大核心业务功能模式
-const FUNCTIONAL_MODES: [(&str, &str, &str, &str); 5] = [
+/// 🏛️ 法律 Agent 六大核心业务功能模式（涵盖民商事实务全生命周期闭环）
+const FUNCTIONAL_MODES: [(&str, &str, &str, &str); 6] = [
     ("dialectic", "⚖️ 诉讼辩法推演", "5阶段法庭审理三段论 · 事实证据审查 · 红蓝攻防 · 神经符号门禁 · 法官终审心证", "#8a6d3b"),
     ("contract_review", "🔍 合同智能审查", "逐条合规排雷 · 违约责任失衡 · 4倍LPR与管辖陷阱排查 · 可替换Redline红线", "#0958d9"),
     ("contract_draft", "📝 规范合同起草", "民法典规范合规 · 借条/租赁/买卖/劳动合同/正式催款律师函一键生成", "#389e0d"),
     ("consultation", "💬 诉前协商咨询", "纠纷法律关系定性 · 阶梯式谈判话术 · 微信短信取证模板 · 司法确认零成本执行", "#722ed1"),
     ("evidence_examination", "📑 证据三性质证", "法定真实性/合法性/关联性审查 · 攻防质证挑刺意见 · 证据链闭环度诊断与补强方案", "#d46b08"),
+    ("execution_advisory", "⚡ 强制执行查控", "申请执行立案 · 总对总财产查控 · 续冻防失效预警 · 限高失信老赖惩戒 · 追加股东", "#f5222d"),
 ];
 
 
@@ -106,6 +107,26 @@ const EVIDENCE_SAMPLE_CASES: [(&str, &str); 4] = [
     (
         "建设工程 · 实际施工人突破相对性证据链",
         "实际施工人王某挂靠总包承建主体工程，持有劳务班组点工单、施工日志、总包出具的欠付120万元结算确认书，以及发包人与总包五方联合竣工验收合格备案表。发包人抗辩称对总包已全额结算付款。请审查实际施工人突破合同相对性起诉发包人的证据链是否达到闭环标准。",
+    ),
+];
+
+/// 强制执行与财产查控专属案例
+const EXECUTION_SAMPLE_CASES: [(&str, &str); 4] = [
+    (
+        "民间借贷 · 判决生效借款人隐匿财产",
+        "一审民事判决借款人归还本金30万元及逾期利息已生效满3个月，借款人至今分文未付且名下无可执行房产。请制定一套通过'总对总'网络查控冻结其微信零钱通、支付宝、公积金及机动车登记的执行方案，并申请限制高消费令与列入失信被执行人名单。",
+    ),
+    (
+        "买卖合同 · 被执行人空壳注销追加未实缴股东",
+        "原告持有对甲商贸公司25万元货款的生效民事调解书。立案执行后查明甲商贸公司已无任何银行存款，且工商档案显示股东张某认缴出资200万元实缴仅10万元，并在诉讼前将股权0元转让给无偿债能力的亲属李某。请出具强制执行追加张某为被执行人在未出资范围内承担连带责任的方案。",
+    ),
+    (
+        "建设工程 · 总包账户被多轮冻结申请执行到期债权",
+        "实际施工人持有对总包建工集团150万元工程款的生效判决，总包银行基本账户已被外省法院轮候查封十余轮。但发包人尚欠总包到期工程款200万元已审定。请指导如何依据《民诉法解释》第501条向发包人发出履行到期债务通知书直接向实际施工人付款，防范执行落空。",
+    ),
+    (
+        "财产保全 · 诉讼保全房屋查封即将满3年防脱靶续冻",
+        "原告在诉讼前申请法院对被告名下一套价值80万元的商品房进行了诉前财产保全查封。现二审终审判决胜诉，但发现查封登记日期距今已有2年11个月，查封期限即将届满3年。请指引如何紧急申请续行查封房产，防范查封自动失效导致房屋被被告连夜过户转移。",
     ),
 ];
 
@@ -782,6 +803,103 @@ fn generate_appeal_brief(served_date: &str, first_court: &str, case_no: &str, gr
     )
 }
 
+fn calc_delayed_performance_interest(principal: f64, delay_days: u32) -> (f64, f64) {
+    // 《民事诉讼法》第260条：加倍支付迟延履行期间的债务利息，日利率万分之一点七五 (0.0175%)
+    let interest = principal * (delay_days as f64) * 0.000175;
+    let total = principal + interest;
+    (interest, total)
+}
+
+fn generate_execution_application(case_no: &str, court: &str, principal: f64, delay_days: u32) -> String {
+    let (interest, total) = calc_delayed_performance_interest(principal, delay_days);
+    format!(
+"【民事强制执行申请书 · 规范范本】
+申请执行人：【债权人姓名/企业名称】，统一社会信用代码/身份证号：110101XXXXXXXXXXXX
+住所地：北京市朝阳区建国门外大街1号，联系电话：138XXXXXXXX
+法定代表人/委托代理人：张律师，联系电话：139XXXXXXXX
+
+被执行人：【债务人姓名/企业名称】，统一社会信用代码/身份证号：911101XXXXXXXXXX
+住所地：北京市海淀区中关村南大街XX号，联系电话：137XXXXXXXX
+法定代表人：李四，身份证号：110108XXXXXXXXXXXX
+
+执行依据：
+{} 民事判决书 / 调解书 / 仲裁裁决书（已发生法律效力）
+
+执行请求：
+1. 依法强制被执行人向申请执行人清偿判决确定款项本金人民币 ￥{:.2} 元；
+2. 依法强制被执行人向申请执行人支付加倍迟延履行期间债务利息人民币 ￥{:.2} 元（暂计至立案日止，共计 {} 天，依据《民事诉讼法》第260条按日万分之一点七五计算；之后利息计算至实际清偿完毕之日止）；
+3. 以上执行标的总额共计人民币 ￥{:.2} 元；
+4. 依法由被执行人全额承担本案全部执行费用。
+
+事实与理由：
+申请执行人与被执行人因纠纷一案，业经 {} 审理并依法作出 {} 生效法律文书。该法律文书生效后，被执行人未在判决指定的期限内主动履行给付义务，现履行期限已届满。
+为维护申请执行人的合法民事权益，依据《中华人民共和国民事诉讼法》第二百三十一条、第二百四十六条及第二百六十条之规定，特向贵院申请依法启动强制执行程序，望准如所请！
+
+此致
+{}
+
+申请执行人（签名/盖章）：__________________
+日期：2026年 ____ 月 ____ 日",
+        case_no, principal, interest, delay_days, total,
+        court, case_no, court
+    )
+}
+
+fn generate_renewal_preservation_application(case_no: &str, court: &str, prop_kind: &str, start_date: &str) -> String {
+    let (prop_name, limit_years) = match prop_kind {
+        "bank" => ("银行存款与网络虚拟资金账户（微信零钱通、支付宝）", 1),
+        "vehicle" => ("机动车与生产设备等动产", 2),
+        _ => ("不动产（房产与土地使用权）", 3),
+    };
+    format!(
+"【续行查封 / 冻结财产申请书 · 规范范本】
+申请人：【申请保全人/申请执行人姓名/单位】，联系电话：138XXXXXXXX
+被申请人：【被保全人/被执行人姓名/单位】，联系电话：139XXXXXXXX
+
+执行/保全案号：{}
+
+申请事项：
+请求贵院依法对在 {} 案中裁定查封/冻结的被申请人名下之【{}】办理【续行查封/冻结】手续，继续冻结期限为 {} 年，以顺位锁定并维持保全措施效力。
+
+事实与理由：
+贵院于 {} 依据相关裁定书，依法对被申请人名下上述财产采取了保全查封/冻结措施。
+根据《最高人民法院关于人民法院民事执行中查封、扣押、冻结财产的规定》第二十七条规定，该项财产查封/冻结期限即将于近期届满。本案目前处于审理/执行阶段，被申请人尚未完全清偿债务。若期满未办理续行查封/冻结手续，查封将自动失效，被申请人极有可能恶意转移、隐匿该项财产，导致生效判决无法执行。
+为保障申请人的合法权益，申请人特在法定届满前30日内向贵院提出续行查封/冻结申请，望贵院依法及时予以办理！
+
+此致
+{}
+
+申请人（签名/盖章）：__________________
+日期：2026年 ____ 月 ____ 日",
+        case_no, case_no, prop_name, limit_years, start_date, court
+    )
+}
+
+fn generate_blacklist_application(case_no: &str, court: &str) -> String {
+    format!(
+"【限制高消费及纳入失信被执行人名单申请书 · 规范范本】
+申请执行人：【债权人姓名/企业名称】
+被执行人：【债务人姓名/企业名称】，法定代表人：【姓名】
+
+执行案号：{}
+
+申请事项：
+1. 依法对被执行人（若为单位则包含其法定代表人、主要负责人、影响债务履行的直接责任人员）发出【限制消费令】，限制其高消费及非生活或者经营必需的有关消费；
+2. 依法将被执行人纳入【失信被执行人名单】并在中国执行信息公开网及全社会予以公开曝光，实行全方位联合信用惩戒。
+
+事实与理由：
+贵院立案执行的申请执行人与被执行人合同纠纷一案，被执行人至今未履行生效法律文书确定的任何给付义务，且未如实申报财产。被执行人有履行能力而拒不履行，规避执行，严重损害司法权威与申请人的合法权益。
+依据《中华人民共和国民事诉讼法》第二百六十二条、《最高人民法院关于限制被执行人高消费及有关消费的若干规定》第一条、第三条以及《最高人民法院关于公布失信被执行人名单信息的若干规定》第一条之规定，特向贵院提出上述申请，请贵院依法审查并裁定准许！
+
+此致
+{}
+
+申请执行人（签名/盖章）：__________________
+日期：2026年 ____ 月 ____ 日",
+        case_no, court
+    )
+}
+
 
 
 fn new_legal_session_id() -> String {
@@ -982,6 +1100,14 @@ pub fn LegalPage() -> impl IntoView {
     let (appeal_first_court, set_appeal_first_court) = create_signal("某区基层人民法院".to_string());
     let (appeal_case_number, set_appeal_case_number) = create_signal("（2024）京0105民初12345号".to_string());
 
+    // 强制执行立案、加倍迟延利息与查封续冻信号
+    let (exec_case_no, set_exec_case_no) = create_signal("（2024）京0105民初12345号".to_string());
+    let (exec_court, set_exec_court) = create_signal("某区基层人民法院".to_string());
+    let (exec_principal, set_exec_principal) = create_signal(200_000.0f64);
+    let (exec_delay_days, set_exec_delay_days) = create_signal(120u32);
+    let (preservation_property_kind, set_preservation_property_kind) = create_signal("bank".to_string());
+    let (preservation_start_date, set_preservation_start_date) = create_signal("2023-06-15".to_string());
+
     // 法规与案例智库检索信号
     let (kb_query, set_kb_query) = create_signal(String::new());
     let (kb_cause_filter, set_kb_cause_filter) = create_signal("全部".to_string());
@@ -1043,6 +1169,7 @@ pub fn LegalPage() -> impl IntoView {
             "contract_draft" => "【模式：合同起草】\n",
             "consultation" => "【模式：诉前咨询】\n",
             "evidence_examination" => "【模式：证据质证】\n",
+            "execution_advisory" => "【模式：强制执行】\n",
             _ => "【模式：诉讼推演】\n",
         };
         let start_status = match mode.as_str() {
@@ -1050,6 +1177,7 @@ pub fn LegalPage() -> impl IntoView {
             "contract_draft" => "正在依据民法典起草合同草案...".to_string(),
             "consultation" => "正在评估维权筹码与定制协商方案...".to_string(),
             "evidence_examination" => "正在审查证据真实性、合法性与关联性...".to_string(),
+            "execution_advisory" => "正在审查执行依据、排查财产线索与制定强制执行方案...".to_string(),
             _ => "正在提交案情并展开辩法推演...".to_string(),
         };
         set_status.set(start_status);
@@ -1253,6 +1381,12 @@ pub fn LegalPage() -> impl IntoView {
                 "证据法定三性审查 · 证明力挑刺与攻防对抗 · 举证责任分配 · 证据补强清单",
                 "Argus Evidence Examiner (法庭举证质证专长版)",
                 format!("证据质证意见表_{}.doc", short_sid),
+            ),
+            "execution_advisory" => (
+                "民商事强制执行实务与全网财产查控方案",
+                "执行依据与2年时效 · 总对总穿透查控 · 续冻防脱靶预警 · 限高失信与追加股东",
+                "Argus Civil Execution Specialist (强制执行与资产追偿专长版)",
+                format!("强制执行方案_{}.doc", short_sid),
             ),
             _ => (
                 "民商事法律辩法意见书与裁判预判报告",
@@ -1655,6 +1789,66 @@ blockquote {{
         download_word_doc("民事上诉状_规范范本.doc", "民 事 上 诉 状", &body);
     };
 
+    let export_execution_application = move |_| {
+        let text = generate_execution_application(
+            &exec_case_no.get(),
+            &exec_court.get(),
+            exec_principal.get(),
+            exec_delay_days.get(),
+        );
+        let escaped = text.replace('\n', "<br/>");
+        let body = format!(
+            r#"<div style="font-size: 12pt; line-height: 2.0; color: #222;">{}</div>"#,
+            escaped
+        );
+        download_word_doc("民事强制执行申请书_规范范本.doc", "民 事 强 制 执 行 申 请 书", &body);
+    };
+
+    let export_property_investigation = move |_| {
+        let body = format!(
+            r#"<p><b>执行案号：</b>{}   <b>执行法院：</b>{}</p>
+<h2>申请事项：</h2>
+<ol style="line-height: 2.0;">
+    <li>请求贵院通过全国法院网络执行查控系统（“总对总”），全面查询被执行人名下的银行存款、微信零钱通、支付宝余额、车辆、不动产、证券股票、公积金等全部财产；</li>
+    <li>请求贵院依法向申请执行人委托代理律师开具<b>《律师调查令》</b>，以便依法调取被执行人名下银行交易明细流水、微信支付商户交易流水及不动产登记内档。</li>
+</ol>
+<h2>事实与理由：</h2>
+<p style="text-indent: 2em;">生效法律文书确定被执行人应向申请执行人清偿本金及加倍迟延履行利息。被执行人至今未如实申报财产且恶意拖延履行。为查明被执行人隐匿、转移财产线索，特依法提出上述财产查控与调查令申请。</p>
+<div class="sign-box">
+    <p>申请人（签字盖章）：__________________</p>
+    <p>日期：2026年 ____ 月 ____ 日</p>
+</div>"#,
+            exec_case_no.get(),
+            exec_court.get()
+        );
+        download_word_doc("执行财产线索及调查令申请书_范本.doc", "执行财产线索及律师调查令申请书", &body);
+    };
+
+    let export_renewal_preservation = move |_| {
+        let text = generate_renewal_preservation_application(
+            &exec_case_no.get(),
+            &exec_court.get(),
+            &preservation_property_kind.get(),
+            &preservation_start_date.get(),
+        );
+        let escaped = text.replace('\n', "<br/>");
+        let body = format!(
+            r#"<div style="font-size: 12pt; line-height: 2.0; color: #222;">{}</div>"#,
+            escaped
+        );
+        download_word_doc("续行查封冻结财产申请书_防失效范本.doc", "续 行 查 封 / 冻 结 申 请 书", &body);
+    };
+
+    let export_blacklist_application = move |_| {
+        let text = generate_blacklist_application(&exec_case_no.get(), &exec_court.get());
+        let escaped = text.replace('\n', "<br/>");
+        let body = format!(
+            r#"<div style="font-size: 12pt; line-height: 2.0; color: #222;">{}</div>"#,
+            escaped
+        );
+        download_word_doc("限制高消费及纳入失信名单申请书_范本.doc", "限制高消费及纳入失信名单申请书", &body);
+    };
+
     view! {
         <div class="page-container" style="background: #f5f3ee; padding: 24px; height: 100%; display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden;">
             // ---------- 头部 ----------
@@ -1666,6 +1860,7 @@ blockquote {{
                             "contract_draft" => "📝 规范合同起草工作台",
                             "consultation" => "💬 诉前协商与调解顾问",
                             "evidence_examination" => "📑 证据三性质证工作台",
+                            "execution_advisory" => "⚡ 强制执行与财产查控工作台",
                             _ => "⚖️ 法律辩法智能体",
                         }}
                         <span style="font-size: 12px; font-weight: 500; color: #8a6d3b; background: #f3e8d2; padding: 2px 10px; border-radius: 10px;">
@@ -1674,6 +1869,7 @@ blockquote {{
                                 "contract_draft" => "民法典合规 · 借条/租赁/买卖/劳动/律师函",
                                 "consultation" => "博弈筹码评估 · 微信取证模板 · 司法确认",
                                 "evidence_examination" => "法定三性审查 · 质证攻防对抗 · 证据链闭环",
+                                "execution_advisory" => "执行依据审查 · 总对总财产查控 · 续冻防失效 · 限高失信",
                                 _ => "民商事诉讼 · 三段论 · 红蓝对抗",
                             }}
                         </span>
@@ -1780,6 +1976,12 @@ blockquote {{
                             ("⚔️", "质证挑刺"),
                             ("⛓️", "证据链诊断"),
                             ("🛡️", "补强建议"),
+                        ],
+                        "execution_advisory" => vec![
+                            ("📜", "依据审查"),
+                            ("🔎", "全网查控"),
+                            ("⏳", "期限管理"),
+                            ("🔨", "惩戒追加"),
                         ],
                         _ => STAGES.to_vec(),
                     };
@@ -2056,6 +2258,46 @@ blockquote {{
                                             </button>
                                         </div>
                                     }.into_view(),
+                                    "execution_advisory" => view! {
+                                        <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                                            <button
+                                                type="button"
+                                                on:click=move |_| do_insert(EXECUTION_SAMPLE_CASES[0].1)
+                                                disabled=move || loading.get()
+                                                style="background: #fff1f0; border: 1px solid #ffa39e; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #cf1322; cursor: pointer;"
+                                                title="一键填入胜诉判决生效借款人名下无房微信财产查控与限高"
+                                            >
+                                                "📱 查控微信网络资金"
+                                            </button>
+                                            <button
+                                                type="button"
+                                                on:click=move |_| do_insert(EXECUTION_SAMPLE_CASES[1].1)
+                                                disabled=move || loading.get()
+                                                style="background: #f9f0ff; border: 1px solid #d3adf7; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #722ed1; cursor: pointer;"
+                                                title="一键填入空壳公司注销逃债追加未实缴出资原股东方案"
+                                            >
+                                                "🏢 追加未实缴股东"
+                                            </button>
+                                            <button
+                                                type="button"
+                                                on:click=move |_| do_insert(EXECUTION_SAMPLE_CASES[2].1)
+                                                disabled=move || loading.get()
+                                                style="background: #e6f7ff; border: 1px solid #91d5ff; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #0958d9; cursor: pointer;"
+                                                title="一键填入总包多轮轮候冻结执行发包人到期工程款债权"
+                                            >
+                                                "🏗️ 执行发包方到期债权"
+                                            </button>
+                                            <button
+                                                type="button"
+                                                on:click=move |_| do_insert(EXECUTION_SAMPLE_CASES[3].1)
+                                                disabled=move || loading.get()
+                                                style="background: #fff7e6; border: 1px solid #ffd591; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #d46b08; cursor: pointer;"
+                                                title="一键填入保全房屋即将满3年紧急申请续行查封防脱靶"
+                                            >
+                                                "⏳ 续行查封冻结预警"
+                                            </button>
+                                        </div>
+                                    }.into_view(),
                                     _ => view! {
                                         <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
                                             <input
@@ -2158,6 +2400,7 @@ blockquote {{
                                     "contract_draft" => "描述您需要起草的合同或法律文书要求（例如：起草一份借款协议，出借20万元，期限1年，利息合规...）",
                                     "consultation" => "描述您遇到的纠纷困境与目前掌握的材料（例如：朋友欠我10万元快3年了一直拖延，微信不回，该怎么通过谈判和合法手段要回...）",
                                     "evidence_examination" => "输入或粘贴待审查的涉案证据凭证（例如：借条文本、银行转账电子回单明细、微信催讨截图、送货签收单等）...",
+                                    "execution_advisory" => "输入生效法律文书案号、判决标的额及被执行人财产线索（例如：胜诉判决借款人欠20万已生效，对方微信有钱但名下没房，如何全网查控冻结并限制高消费...）...",
                                     _ => "请出具具体的证据文本（如借条原件条款、银行电子回单明细、微信催讨记录等）或点击上方凭证模板调取...",
                                 }
                                 style="flex: 1; resize: none; border: 1px solid #d9d9d9; border-radius: 8px; padding: 10px; font-size: 14px; font-family: inherit;"
@@ -2177,6 +2420,7 @@ blockquote {{
                                         "contract_draft" => "起草草案",
                                         "consultation" => "生成方案",
                                         "evidence_examination" => "开始质证",
+                                        "execution_advisory" => "制定执行方案",
                                         _ => "提交辩法",
                                     }
                                 }}
@@ -2256,6 +2500,7 @@ blockquote {{
                                 "contract_draft" => &DRAFT_SAMPLE_CASES,
                                 "consultation" => &CONSULTATION_SAMPLE_CASES,
                                 "evidence_examination" => &EVIDENCE_SAMPLE_CASES,
+                                "execution_advisory" => &EXECUTION_SAMPLE_CASES,
                                 _ => &SAMPLE_CASES,
                             };
                             let tip = match cur_mode.as_str() {
@@ -2263,6 +2508,7 @@ blockquote {{
                                 "contract_draft" => "点击下方规范需求，一键起草民商事合同与正式催款律师函：",
                                 "consultation" => "点击下方典型纠纷困境，一键生成诉前博弈策略与沟通话术模板：",
                                 "evidence_examination" => "点击下方典型证据凭证案情，一键发起法定三性审查与举证质证攻防对抗：",
+                                "execution_advisory" => "点击下方典型强制执行与老赖逃废债场景，一键发起全网财产查控与强制执行穿透方案：",
                                 _ => "点击下方案情可快速发起民商事诉讼起诉主张：",
                             };
                             view! {
@@ -2748,6 +2994,42 @@ blockquote {{
                                                 <span>"📥 导出《二审民事上诉状》(规范范本)"</span>
                                                 <span style="font-size: 11px; font-weight: normal; color: #8c8c8c;">".doc 格式"</span>
                                             </button>
+
+                                            <button
+                                                type="button"
+                                                on:click=export_execution_application
+                                                style="display: flex; justify-content: space-between; align-items: center; background: #ffffff; border: 1px solid #ff7875; padding: 8px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #f5222d; cursor: pointer;"
+                                            >
+                                                <span>"📥 导出《民事强制执行申请书》(规范范本)"</span>
+                                                <span style="font-size: 11px; font-weight: normal; color: #8c8c8c;">".doc 格式"</span>
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                on:click=export_property_investigation
+                                                style="display: flex; justify-content: space-between; align-items: center; background: #ffffff; border: 1px solid #91caff; padding: 8px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #0958d9; cursor: pointer;"
+                                            >
+                                                <span>"📥 导出《执行财产线索及调查令申请书》"</span>
+                                                <span style="font-size: 11px; font-weight: normal; color: #8c8c8c;">".doc 格式"</span>
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                on:click=export_renewal_preservation
+                                                style="display: flex; justify-content: space-between; align-items: center; background: #ffffff; border: 1px solid #ffd591; padding: 8px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #d46b08; cursor: pointer;"
+                                            >
+                                                <span>"📥 导出《续行查封/冻结申请书》(防失效)"</span>
+                                                <span style="font-size: 11px; font-weight: normal; color: #8c8c8c;">".doc 格式"</span>
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                on:click=export_blacklist_application
+                                                style="display: flex; justify-content: space-between; align-items: center; background: #ffffff; border: 1px solid #d3adf7; padding: 8px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #722ed1; cursor: pointer;"
+                                            >
+                                                <span>"📥 导出《限制高消费及列入失信名单申请书》"</span>
+                                                <span style="font-size: 11px; font-weight: normal; color: #8c8c8c;">".doc 格式"</span>
+                                            </button>
                                         </div>
                                     </div>
 
@@ -3150,6 +3432,217 @@ blockquote {{
                                             }
                                         }}
                                     </div>
+
+                                    // ---------- 查封冻结财产期限与续冻预警卡片 ----------
+                                    <div style="border: 1px solid #ede4d3; background: #fbfaf7; border-radius: 8px; padding: 12px; margin-bottom: 14px;">
+                                        <div style="font-size: 13px; font-weight: 700; color: #3b2f1e; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;">
+                                            <span>"⏳ 查封冻结期限与续冻预警"</span>
+                                            <span style="font-size: 11px; color: #cf1322; background: #fff1f0; padding: 2px 6px; border-radius: 4px;">"查封扣押规定第27条"</span>
+                                        </div>
+
+                                        <div style="display: flex; gap: 8px; margin-bottom: 6px;">
+                                            <div style="flex: 1.2;">
+                                                <label style="font-size: 11px; color: #595959; display: block; margin-bottom: 2px;">"查封财产类型:"</label>
+                                                <select
+                                                    prop:value=move || preservation_property_kind.get()
+                                                    on:change=move |e| set_preservation_property_kind.set(event_target_value(&e))
+                                                    style="width: 100%; box-sizing: border-box; padding: 4px 6px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 11px;"
+                                                >
+                                                    <option value="bank">"银行存款 / 网络虚拟资金 (1年)"</option>
+                                                    <option value="vehicle">"车辆 / 生产设备动产 (2年)"</option>
+                                                    <option value="real_estate">"不动产 / 房产土地 (3年)"</option>
+                                                </select>
+                                            </div>
+                                            <div style="flex: 1;">
+                                                <label style="font-size: 11px; color: #595959; display: block; margin-bottom: 2px;">"初始查封登记日期:"</label>
+                                                <input
+                                                    type="date"
+                                                    prop:value=move || preservation_start_date.get()
+                                                    on:input=move |e| set_preservation_start_date.set(event_target_value(&e))
+                                                    style="width: 100%; box-sizing: border-box; padding: 4px 6px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 11px;"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        {move || {
+                                            let s_date = preservation_start_date.get();
+                                            let p_kind = preservation_property_kind.get();
+                                            let parts: Vec<&str> = s_date.split('-').collect();
+                                            let add_years = match p_kind.as_str() {
+                                                "bank" => 1,
+                                                "vehicle" => 2,
+                                                _ => 3,
+                                            };
+                                            let (expiry_date, renew_window) = if parts.len() == 3 {
+                                                let y: i32 = parts[0].parse().unwrap_or(2023);
+                                                let m: i32 = parts[1].parse().unwrap_or(6);
+                                                let d: i32 = parts[2].parse().unwrap_or(15);
+                                                let exp_y = y + add_years;
+                                                let exp_str = format!("{:04}-{:02}-{:02}", exp_y, m, d);
+                                                let renew_str = if m == 1 {
+                                                    format!("{:04}-12-{:02}", exp_y - 1, d)
+                                                } else {
+                                                    format!("{:04}-{:02}-{:02}", exp_y, m - 1, d)
+                                                };
+                                                (exp_str.clone(), format!("{} 至 {}", renew_str, exp_str))
+                                            } else {
+                                                ("待输入日期".to_string(), "待计算".to_string())
+                                            };
+
+                                            let renew_text = generate_renewal_preservation_application(
+                                                &exec_case_no.get(),
+                                                &exec_court.get(),
+                                                &p_kind,
+                                                &s_date,
+                                            );
+                                            let renew_text_c = renew_text.clone();
+                                            let renew_text_ins = renew_text.clone();
+                                            let is_copied = move || copied_key.get() == "renew-app";
+
+                                            view! {
+                                                <div style="background: #ffffff; border: 1px solid #e8e8e8; border-radius: 6px; padding: 8px 10px; font-size: 11px; line-height: 1.6;">
+                                                    <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed #f0f0f0; padding-bottom: 3px;">
+                                                        <span style="color: #595959;">"法定查封届满截止日:"</span>
+                                                        <b style="color: #cf1322; font-size: 12px;">{expiry_date}</b>
+                                                    </div>
+                                                    <div style="display: flex; justify-content: space-between; padding-top: 3px; border-bottom: 1px dashed #f0f0f0; padding-bottom: 3px;">
+                                                        <span style="color: #595959;">"续冻申请黄金窗口:"</span>
+                                                        <b style="color: #d46b08;">{renew_window}</b>
+                                                    </div>
+                                                    <div style="font-size: 10px; color: #cf1322; background: #fff1f0; border: 1px solid #ffa39e; padding: 4px 6px; border-radius: 4px; margin-top: 5px; line-height: 1.4;">
+                                                        "⚠️ 致命提示：查封冻结期满前未提出续行申请的，查封效力自动消灭且查封顺位丧失！必须在期满前30日内递交申请书。"
+                                                    </div>
+                                                    <div style="display: flex; gap: 6px; justify-content: flex-end; margin-top: 8px;">
+                                                        <button
+                                                            type="button"
+                                                            on:click=move |_| do_copy_str("renew-app".to_string(), renew_text_c.clone())
+                                                            style="background: #fafafa; border: 1px solid #d9d9d9; padding: 3px 8px; border-radius: 4px; font-size: 10px; color: #595959; cursor: pointer;"
+                                                        >
+                                                            {move || if is_copied() { "✅ 已复制" } else { "📋 复制续冻申请书" }}
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            on:click=move |_| do_insert_str(renew_text_ins.clone())
+                                                            style="background: #d46b08; border: none; padding: 3px 10px; border-radius: 4px; font-size: 10px; font-weight: 600; color: #ffffff; cursor: pointer;"
+                                                        >
+                                                            "📥 填入对话"
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            }
+                                        }}
+                                    </div>
+
+                                    // ---------- 强制执行立案与加倍迟延履行利息卡片 ----------
+                                    <div style="border: 1px solid #ede4d3; background: #fbfaf7; border-radius: 8px; padding: 12px; margin-bottom: 14px;">
+                                        <div style="font-size: 13px; font-weight: 700; color: #3b2f1e; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;">
+                                            <span>"⚡ 强制执行与加倍利息测算"</span>
+                                            <span style="font-size: 11px; color: #f5222d; background: #fff1f0; padding: 2px 6px; border-radius: 4px;">"民诉法260条 · 日万分之1.75"</span>
+                                        </div>
+
+                                        <div style="display: flex; gap: 8px; margin-bottom: 6px;">
+                                            <div style="flex: 1.2;">
+                                                <label style="font-size: 11px; color: #595959; display: block; margin-bottom: 2px;">"生效判决案号:"</label>
+                                                <input
+                                                    type="text"
+                                                    prop:value=move || exec_case_no.get()
+                                                    on:input=move |e| set_exec_case_no.set(event_target_value(&e))
+                                                    style="width: 100%; box-sizing: border-box; padding: 4px 6px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 11px;"
+                                                />
+                                            </div>
+                                            <div style="flex: 1;">
+                                                <label style="font-size: 11px; color: #595959; display: block; margin-bottom: 2px;">"执行法院:"</label>
+                                                <input
+                                                    type="text"
+                                                    prop:value=move || exec_court.get()
+                                                    on:input=move |e| set_exec_court.set(event_target_value(&e))
+                                                    style="width: 100%; box-sizing: border-box; padding: 4px 6px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 11px;"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+                                            <div style="flex: 1.2;">
+                                                <label style="font-size: 11px; color: #595959; display: block; margin-bottom: 2px;">"判决本金金额 (元):"</label>
+                                                <input
+                                                    type="number"
+                                                    step="10000"
+                                                    min="0"
+                                                    prop:value=move || exec_principal.get()
+                                                    on:input=move |e| {
+                                                        if let Ok(v) = event_target_value(&e).parse::<f64>() {
+                                                            set_exec_principal.set(v);
+                                                        }
+                                                    }
+                                                    style="width: 100%; box-sizing: border-box; padding: 4px 6px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 12px; font-weight: 600;"
+                                                />
+                                            </div>
+                                            <div style="flex: 0.8;">
+                                                <label style="font-size: 11px; color: #595959; display: block; margin-bottom: 2px;">"迟延天数:"</label>
+                                                <input
+                                                    type="number"
+                                                    step="10"
+                                                    min="0"
+                                                    prop:value=move || exec_delay_days.get()
+                                                    on:input=move |e| {
+                                                        if let Ok(v) = event_target_value(&e).parse::<u32>() {
+                                                            set_exec_delay_days.set(v);
+                                                        }
+                                                    }
+                                                    style="width: 100%; box-sizing: border-box; padding: 4px 6px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 12px; font-weight: 600;"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        {move || {
+                                            let (interest, total) = calc_delayed_performance_interest(
+                                                exec_principal.get(),
+                                                exec_delay_days.get(),
+                                            );
+                                            let app_text = generate_execution_application(
+                                                &exec_case_no.get(),
+                                                &exec_court.get(),
+                                                exec_principal.get(),
+                                                exec_delay_days.get(),
+                                            );
+                                            let app_text_c = app_text.clone();
+                                            let app_text_ins = app_text.clone();
+                                            let is_copied = move || copied_key.get() == "exec-app";
+
+                                            view! {
+                                                <div style="background: #ffffff; border: 1px solid #e8e8e8; border-radius: 6px; padding: 8px 10px; font-size: 11px; line-height: 1.6;">
+                                                    <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed #f0f0f0; padding-bottom: 3px;">
+                                                        <span style="color: #595959;">"加倍迟延履行利息 (0.0175%/天):"</span>
+                                                        <b style="color: #cf1322;">"￥" {format!("{:.2}", interest)} " 元"</b>
+                                                    </div>
+                                                    <div style="display: flex; justify-content: space-between; padding-top: 3px; border-bottom: 1px dashed #f0f0f0; padding-bottom: 3px;">
+                                                        <span style="color: #595959;">"强制执行标的总额:"</span>
+                                                        <b style="color: #f5222d; font-size: 13px;">"￥" {format!("{:.2}", total)} " 元"</b>
+                                                    </div>
+                                                    <div style="font-size: 10px; color: #595959; margin-top: 4px; line-height: 1.4;">
+                                                        "《民事诉讼法》第260条：被执行人迟延履行期间每日计收万分之1.75加倍利息（折合年化6.3875%），可随时间推移不断累加执行标的！"
+                                                    </div>
+                                                    <div style="display: flex; gap: 6px; justify-content: flex-end; margin-top: 8px;">
+                                                        <button
+                                                            type="button"
+                                                            on:click=move |_| do_copy_str("exec-app".to_string(), app_text_c.clone())
+                                                            style="background: #fafafa; border: 1px solid #d9d9d9; padding: 3px 8px; border-radius: 4px; font-size: 10px; color: #595959; cursor: pointer;"
+                                                        >
+                                                            {move || if is_copied() { "✅ 已复制" } else { "📋 复制执行申请书" }}
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            on:click=move |_| do_insert_str(app_text_ins.clone())
+                                                            style="background: #f5222d; border: none; padding: 3px 10px; border-radius: 4px; font-size: 10px; font-weight: 600; color: #ffffff; cursor: pointer;"
+                                                        >
+                                                            "📥 填入对话"
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            }
+                                        }}
+                                    </div>
+
                                     <div style="background: #ffffff; border: 1px solid #e8e8e8; border-radius: 8px; padding: 10px 12px; font-size: 11px; color: #595959; line-height: 1.6;">
                                         <div style="font-weight: 700; color: #3b2f1e; margin-bottom: 4px;">"🏛️ 法定管辖法院速查指引"</div>
                                         <div>"• <b>合同纠纷：</b>被告住所地或合同履行地基层法院（民诉法第24条）"</div>
