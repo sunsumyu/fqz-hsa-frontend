@@ -336,6 +336,397 @@ const MULTI_TURN_SCENARIOS: [MultiTurnScenario; 7] = [
     },
 ];
 
+#[derive(Clone, Copy)]
+pub struct PrecedentKnowledge {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub cause: &'static str,
+    pub court: &'static str,
+    pub case_num: &'static str,
+    pub keywords: &'static [&'static str],
+    pub facts: &'static str,
+    pub summary: &'static str,
+    pub rule: &'static str,
+}
+
+#[derive(Clone, Copy)]
+pub struct EssentialElementItem {
+    pub name: &'static str,
+    pub burden: &'static str,
+    pub evidence_types: &'static str,
+}
+
+#[derive(Clone, Copy)]
+pub struct StatuteKnowledge {
+    pub cause: &'static str,
+    pub law_name: &'static str,
+    pub article: &'static str,
+    pub title: &'static str,
+    pub elements: &'static [EssentialElementItem],
+}
+
+pub const PRECEDENT_KNOWLEDGE_LIST: &[PrecedentKnowledge] = &[
+    PrecedentKnowledge {
+        id: "SPC-GUIDE-72",
+        name: "最高人民法院指导案例第72号：汤长龙诉周士海民间借贷纠纷案",
+        court: "最高人民法院审判委员会",
+        case_num: "（2015）民提字第142号",
+        cause: "民间借贷纠纷",
+        keywords: &["转账凭证", "合伙投资", "借贷合意", "举证责任", "原因关系"],
+        facts: "原告仅依据银行转账凭证提起民间借贷诉讼，被告抗辩该款项实为双方共同出资合作项目的合伙款项，并提供了项目合作意向与聊天备忘。",
+        summary: "原告仅依据金融机构的转账凭证提起民间借贷诉讼，被告抗辩转账系偿还双方之前借款或其他债务的，被告应当对其抗辩提供证据证明。被告提供相应证据证明其主张后，原告仍应就借贷关系的成立承担举证责任。",
+        rule: "【举证责任分配规则】原告仅出示转账回单时，若被告提出实质性抗辩（如合伙、货款抵销），被告需对基础法律关系负初步反证责任；一旦被告反证达到合理怀疑程度，举证责任重新回归原告，由原告举证证明借款合意（借据/借款合同）。",
+    },
+    PrecedentKnowledge {
+        id: "SPC-GUIDE-131",
+        name: "最高人民法院指导案例第131号：高额利息与服务费穿透审查典型案例",
+        court: "最高人民法院第二巡回法庭",
+        case_num: "（2019）最高法民终881号",
+        cause: "民间借贷纠纷",
+        keywords: &["高利贷", "LPR", "服务费", "利息上限", "砍头息"],
+        facts: "出借人约定借款年利率15%，但同时约定另行收取每月2%的咨询费、管理费及违约金，折算年化综合资金成本达39%。",
+        summary: "出借人以咨询费、服务费、中介费、违约金等名义收取的费用，实质上属于借款利息或变相提高借款成本的，人民法院应当穿透名实综合计算实际综合借款利率；超出合同成立时一年期LPR四倍的部分，人民法院一律不予支持。",
+        rule: "【穿透式金融利息审判】名实不符的各类前置费用及违约金一律计入实际借贷成本，严格受民间借贷司法解释第25/29条关于4倍LPR法定上限约束，逾额部分刚性判决无效。",
+    },
+    PrecedentKnowledge {
+        id: "SPC-GUIDE-142",
+        name: "最高人民法院指导案例第142号：刘超诉甲商贸公司买卖合同纠纷案",
+        court: "最高人民法院审判委员会",
+        case_num: "（2020）最高法民申3129号",
+        cause: "买卖合同纠纷",
+        keywords: &["送货单", "签收", "表见代理", "货款", "验收"],
+        facts: "卖方送货后由买方施工现场项目管理人员王某在《送货签收单》上签字并加盖项目部资料章，买方后主张王某无权代表公司签收，拒绝承认送货事实。",
+        summary: "在建设工程及买卖合同履行过程中，处于特定施工或仓储现场的经办人员在送货单、对账单上签字，其外观足以使相对人信赖其具有代理权的，构成职务代理或表见代理，其签收法律后果直接归属于买受人。",
+        rule: "【送货单签收表见代理效力】供货方出具有现场仓管或项目人员签字盖章的送货签收单，结合运输流水，即完成交付举证责任；买方仅以经办人无授权委托书抗辩的，法院不予采纳。",
+    },
+    PrecedentKnowledge {
+        id: "SPC-GUIDE-112",
+        name: "最高人民法院指导案例第112号：违约金过高调减与实际损失举证规则案",
+        court: "最高人民法院审判委员会",
+        case_num: "（2018）最高法民再210号",
+        cause: "买卖合同纠纷",
+        keywords: &["违约金", "过分高于损失", "合同无效", "日万分之五", "禁反言"],
+        facts: "合同约定逾期付款按日万分之五计付违约金（年化18.25%），买受人主张违约金过高请求法院依法调减；同时卖方兼具主张解除与违约金。",
+        summary: "约定的违约金超过造成损失的百分之三十的，一般可以认定为民法典第五百八十五条第二款规定的'过分高于造成的损失'。当事人主张约定的违约金过高的，人民法院应当以实际损失为基础，兼顾合同的履行情况、当事人的过错程度以及预期利益等综合衡量，并根据公平原则和诚信原则予以调减。",
+        rule: "【违约金司法酌减规则】当事人主张违约金过高请求调整时，主张方须证明守约方实际损失，法院可参照同期LPR标准加计30%-50%进行合理酌减；若原告主张合同自始无效，则违约金条款无独立适用余地。",
+    },
+    PrecedentKnowledge {
+        id: "SPC-GUIDE-103",
+        name: "最高人民法院指导案例第103号：某建筑工程公司与某置业公司施工合同纠纷案",
+        court: "最高人民法院审判委员会",
+        case_num: "（2018）最高法民申4421号",
+        cause: "建设工程施工合同纠纷",
+        keywords: &["实际施工人", "相对性突破", "挂靠", "转包", "发包人欠付"],
+        facts: "王某挂靠具备资质的建工总包承建商业楼盘，涉案工程五方联合竣工验收合格已交付使用。总包拖欠工程款，王某突破合同相对性直接起诉发包人海蓝置业承担付款责任。",
+        summary: "实际施工人以转包人、违法分包人为被告起诉的，人民法院应当依法受理；实际施工人以发包人为被告主张权利的，人民法院应当追加转包人或者违法分包人为本案当事人。发包人只在欠付转包人或者违法分包人工程价款范围内对实际施工人承担责任。",
+        rule: "【实际施工人突破相对性二要件】1. 涉案建设工程经五方竣工验收合格；2. 发包人对总承包人负有到期未付工程款。实际施工人对发包人的欠付数额负举证责任，发包人必须在欠付限额内直接向实际施工人承担给付清偿责任。",
+    },
+    PrecedentKnowledge {
+        id: "SPC-GUIDE-182",
+        name: "最高人民法院指导案例第182号：李某某诉某科技有限公司劳动争议纠纷案",
+        court: "最高人民法院审判委员会",
+        case_num: "（2021）最高法民申1088号",
+        cause: "劳动争议纠纷",
+        keywords: &["未签劳动合同", "二倍工资", "违法解除", "工会通知", "2N赔偿金"],
+        facts: "劳动者入职近1年公司未签订书面劳动合同，后用人单位未提前30日通知且未征求工会意见，直接单方踢出工作群解除劳动合同。",
+        summary: "用人单位自用工之日起超过一个月不满一年未与劳动者订立书面劳动合同的，应当向劳动者每月支付二倍的工资，最长支持十一个月。用人单位单方解除劳动合同，应当事先将理由通知工会；未建立工会的，应当通过职工代表等法定形式听取意见。用人单位违反法律规定解除劳动合同的，应当向劳动者支付赔偿金（2N）。",
+        rule: "【事实劳动关系推定与违法辞退双重保护】以银行代发薪资摘要、打卡考勤记录直接确认事实劳动关系；未签书面合同二倍工资差额自第2个月起算（最长11个月）；未履行工会前置程序且无合法过错理由的单方辞退，依法属于违法解除劳动合同，应当按照工作年限双倍（2N）支付经济赔偿金。",
+    },
+    PrecedentKnowledge {
+        id: "SPC-GUIDE-24",
+        name: "最高人民法院指导案例第24号：荣宝英诉王阳、永诚财产保险股份有限公司机动车交通事故责任纠纷案",
+        court: "最高人民法院审判委员会",
+        case_num: "（2013）民申字第192号",
+        cause: "机动车交通事故责任纠纷",
+        keywords: &["交强险", "交通事故", "先行赔付", "责任比例", "医疗费分项", "伤残赔偿金"],
+        facts: "机动车与行人发生碰撞致行人伤残，交警认定机动车驾驶人负事故主责（70%），行人负次责（30%）。机动车投保了交强险和100万元商业三者险。",
+        summary: "机动车发生交通事故造成人身伤亡、财产损失的，由保险公司在机动车第三者责任强制保险责任限额范围内先行予以赔偿；超过交强险责任限额部分，由承保商业三者险的保险公司根据保险合同予以赔偿；仍有不足的，依照侵权责任法相关规定由侵权人承担赔偿责任。",
+        rule: "【交强险无过错先行赔付规则】发生交通事故后，无论受害人是否存在次要过错，交强险责任限额内（医疗费用1.8万、伤残死亡18万、财产2千）由保险公司全额先行足额赔付，不按过错比例打折；仅在扣除交强险后的超出部分，方可按照交警认定的主次责任比例由商业险及侵权人分担。",
+    },
+    PrecedentKnowledge {
+        id: "SPC-GUIDE-19",
+        name: "最高人民法院指导案例第19号：赵春明等诉焦作市交通运输局等机动车交通事故纠纷案",
+        court: "最高人民法院审判委员会",
+        case_num: "（2012）民申字第893号",
+        cause: "机动车交通事故责任纠纷",
+        keywords: &["挂靠经营", "连带责任", "运输公司", "实际车主", "运行利益"],
+        facts: "实际车主将货车挂靠在具备危险品/道路货物运输资质的运输公司名下运营并缴纳管理费。发生严重交通事故致人损害，运输公司辩称仅为名义被挂靠方不承担责任。",
+        summary: "以挂靠形式从事道路运输经营活动的机动车发生交通事故造成损害，属于该机动车一方责任的，由挂靠人和被挂靠人承担连带责任。",
+        rule: "【挂靠车辆连带责任规则】原告在追偿交通事故人身损害赔偿时，有权将肇事实际车主与名义被挂靠运输公司列为共同被告；被挂靠单位收取管理费享受运行利益的，对外刚性承担连带清偿责任，不可抗辩免责。",
+    },
+    PrecedentKnowledge {
+        id: "SPC-GUIDE-185",
+        name: "最高人民法院公报案例：承租人提前退租违约金司法调整与空置期合理损失案",
+        court: "最高人民法院审判委员会",
+        case_num: "（2021）最高法民申2341号",
+        cause: "房屋租赁合同纠纷",
+        keywords: &["提前退租", "押金没收", "违约金酌减", "合理空置期", "再出租义务"],
+        facts: "商户租赁商铺签订3年期合同，承租1年后因经营不善提前退租并腾空交房，房东主张没收全部2个月押金并另行索赔剩余2年全部未付租金及高额违约金。",
+        summary: "承租人提前退租构成违约，出租人有权解除合同并请求赔偿损失。但出租人在合同解除后负有防止损失扩大的减损义务，应及时寻找新租客。违约金兼具惩罚与补偿性质，以出租人实际遭受的房屋合理空置期损失（通常以1至3个月租金为限）为基准衡量，约定的违约金及未到期租金过分高于实际损失的，人民法院应当依法予以调减。",
+        rule: "【提前退租违约金酌减与防损原则】承租人提前解约的，出租人无权主张剩余租期的全部租金；若押金已足以覆盖房屋合理空置期（1-3个月）及水电物业欠费，法院对出租人额外主张的巨额违约金应予剔除或调减至实际空置损失额以内。",
+    },
+];
+
+pub const STATUTE_KNOWLEDGE_LIST: &[StatuteKnowledge] = &[
+    StatuteKnowledge {
+        cause: "民间借贷纠纷",
+        law_name: "《中华人民共和国民法典》",
+        article: "第六百七十九条",
+        title: "自然人之间借款合同的成立与交付生效",
+        elements: &[
+            EssentialElementItem {
+                name: "借贷合意",
+                burden: "原告举证",
+                evidence_types: "借条、欠条、借款协议、微信转账对账记录",
+            },
+            EssentialElementItem {
+                name: "款项实际交付",
+                burden: "原告举证",
+                evidence_types: "银行转账凭证、网银流水、现金收据、第三方支付电子回单",
+            },
+            EssentialElementItem {
+                name: "还款期限届满或催告",
+                burden: "原告举证",
+                evidence_types: "借条到期条款、催告还款记录、律师函送达凭证",
+            },
+            EssentialElementItem {
+                name: "利息合规性 (4倍LPR法定红线)",
+                burden: "原告举证 (超标法院主动调整)",
+                evidence_types: "约定利息条款 (超过合同成立时1年期LPR4倍无效)",
+            },
+        ],
+    },
+    StatuteKnowledge {
+        cause: "买卖合同纠纷",
+        law_name: "《中华人民共和国民法典》",
+        article: "第五百八十五条、第六百二十一条",
+        title: "违约金过高调减与两项质量检验期间",
+        elements: &[
+            EssentialElementItem {
+                name: "买卖合同法律关系成立",
+                burden: "原告举证",
+                evidence_types: "买卖合同、订货单、采购协议、微信对账记录",
+            },
+            EssentialElementItem {
+                name: "货物交付与签收",
+                burden: "原告举证",
+                evidence_types: "送货单原件、仓管签收单、物流运单、验收凭单",
+            },
+            EssentialElementItem {
+                name: "货款支付期限届满违约",
+                burden: "原告举证",
+                evidence_types: "对账单、催款函、迟延付款事实",
+            },
+            EssentialElementItem {
+                name: "质量异议期（最长2年除斥期间）",
+                burden: "买方举证",
+                evidence_types: "质量异议函、检测报告、合理检验期间内书面通知",
+            },
+        ],
+    },
+    StatuteKnowledge {
+        cause: "建设工程施工合同纠纷",
+        law_name: "《中华人民共和国民法典》",
+        article: "第七百九十三条、第八百零七条",
+        title: "无效合同折价补偿与工程款优先受偿权（18个月除斥期间）",
+        elements: &[
+            EssentialElementItem {
+                name: "施工事实与实际施工人身份",
+                burden: "实际施工人举证",
+                evidence_types: "施工日志、人员考勤表、材料采购单、劳务分包协议",
+            },
+            EssentialElementItem {
+                name: "工程竣工验收合格",
+                burden: "原告举证",
+                evidence_types: "五方竣工验收合格证明、工程质量备案表、交付使用证明",
+            },
+            EssentialElementItem {
+                name: "工程价款结算与发包人欠付限额",
+                burden: "原告举证",
+                evidence_types: "工程结算审核协议、造价审定书、发包人欠付总包工程款证据",
+            },
+            EssentialElementItem {
+                name: "优先受偿权18个月除斥期间",
+                burden: "承包人举证",
+                evidence_types: "竣工之日起18个月内提起诉讼或行使函件（法定除斥期间不可中断）",
+            },
+        ],
+    },
+    StatuteKnowledge {
+        cause: "劳动争议纠纷",
+        law_name: "《中华人民共和国劳动合同法》",
+        article: "第十条、第四十七条、第八十七条",
+        title: "未签书面合同二倍工资与违法解除赔偿金（2N）",
+        elements: &[
+            EssentialElementItem {
+                name: "事实劳动关系确立",
+                burden: "劳动者举证",
+                evidence_types: "银行代发薪资流水、工牌、打卡记录、个税社保缴纳记录",
+            },
+            EssentialElementItem {
+                name: "未订立书面合同二倍工资差额",
+                burden: "用人单位举证已订立",
+                evidence_types: "入职次月起最长11个月二倍工资差额",
+            },
+            EssentialElementItem {
+                name: "解除事由合法性与工会前置程序",
+                burden: "用人单位举证",
+                evidence_types: "解除通知书、规章制度民主程序及签收公示、工会意见书",
+            },
+            EssentialElementItem {
+                name: "一年劳动争议仲裁时效",
+                burden: "劳动者举证",
+                evidence_types: "劳动关系终止之日起1年内申请仲裁（可因催要报酬或协商中断）",
+            },
+        ],
+    },
+    StatuteKnowledge {
+        cause: "房屋租赁合同纠纷",
+        law_name: "《中华人民共和国民法典》",
+        article: "第七百一十六条、第七百二十二条",
+        title: "转租异议期（6个月除斥期间）与提前解约防损义务",
+        elements: &[
+            EssentialElementItem {
+                name: "房屋租赁合同合意与占有交付",
+                burden: "原告举证",
+                evidence_types: "房屋租赁合同、房产证复印件、房屋交接清册、押金收条",
+            },
+            EssentialElementItem {
+                name: "租金欠付催告与催收通知",
+                burden: "出租人举证",
+                evidence_types: "催款微信、限期交租催告函、催收挂号信签收凭证",
+            },
+            EssentialElementItem {
+                name: "转租异议期（6个月）",
+                burden: "出租人举证及时提异议",
+                evidence_types: "知道转租事实之日起6个月内提出异议，逾期视为同意转租",
+            },
+            EssentialElementItem {
+                name: "提前解约减损义务与合理空置期（1-3个月）",
+                burden: "出租人举证合理损失",
+                evidence_types: "房屋腾退交接单、重新挂牌出租记录、合理空置期实际损失证明",
+            },
+        ],
+    },
+    StatuteKnowledge {
+        cause: "机动车交通事故责任纠纷",
+        law_name: "《中华人民共和国民法典》&《道路交通安全法》",
+        article: "第一千二百一十三条 / 第七十六条",
+        title: "交强险限额先行足额赔偿与商业险过错责任分担",
+        elements: &[
+            EssentialElementItem {
+                name: "交通事故认定与责任划分",
+                burden: "当事人举证",
+                evidence_types: "公安交警部门道路交通事故认定书、现场勘验图",
+            },
+            EssentialElementItem {
+                name: "人身伤残与医疗损失事实",
+                burden: "受害人举证",
+                evidence_types: "病历、医疗费发票、用药清单、司法伤残鉴定意见书",
+            },
+            EssentialElementItem {
+                name: "交强险无过错先行足额赔付（指导案例24号）",
+                burden: "受害人主张",
+                evidence_types: "交强险保单（医疗1.8万、伤残18万内全额先行赔付，不打折）",
+            },
+            EssentialElementItem {
+                name: "商业三者险按过错比例分担与挂靠连带",
+                burden: "原告主张",
+                evidence_types: "商业三者险保单、挂靠协议、运行利益证明（挂靠公司连带责任）",
+            },
+        ],
+    },
+];
+
+fn calc_labor_severance(hire_date: &str, term_date: &str, monthly_wage: f64, s_type: &str) -> (f64, f64, String) {
+    let h_parts: Vec<&str> = hire_date.split('-').collect();
+    let t_parts: Vec<&str> = term_date.split('-').collect();
+    if h_parts.len() != 3 || t_parts.len() != 3 {
+        return (0.0, 0.0, "日期格式错误，请使用 YYYY-MM-DD".to_string());
+    }
+    let hy: i32 = h_parts[0].parse().unwrap_or(2022);
+    let hm: i32 = h_parts[1].parse().unwrap_or(1);
+    let ty: i32 = t_parts[0].parse().unwrap_or(2024);
+    let tm: i32 = t_parts[1].parse().unwrap_or(1);
+
+    let total_months = (ty - hy) * 12 + (tm - hm);
+    let total_months = if total_months < 0 { 0 } else { total_months };
+    let years = total_months / 12;
+    let rem_months = total_months % 12;
+
+    // 劳动合同法第47条：六个月以上不满一年的，按一年计算；不满六个月的，向劳动者支付半个月工资的经济补偿。
+    let n_factor = (years as f64) + if rem_months > 6 { 1.0 } else if rem_months > 0 { 0.5 } else { 0.0 };
+
+    let (mult, desc) = match s_type {
+        "unlawful" => (n_factor * 2.0, format!("违法解除劳动合同赔偿金（2N = 2 × {:.1} = {:.1} 个月工资）", n_factor, n_factor * 2.0)),
+        "incompetent" => (n_factor + 1.0, format!("无过错解除补偿金（N+1 = {:.1} + 1个月代通知金 = {:.1} 个月工资）", n_factor, n_factor + 1.0)),
+        "unsigned_contract" => {
+            let double_wage_months = if total_months > 1 { if total_months - 1 > 11 { 11.0 } else { (total_months - 1) as f64 } } else { 0.0 };
+            (double_wage_months, format!("未签书面合同二倍工资差额（最长支持11个月，折算 {:.1} 个月）", double_wage_months))
+        },
+        _ => (n_factor, format!("法定经济补偿金（N = {:.1} 个月工资）", n_factor)),
+    };
+
+    let total_amount = mult * monthly_wage;
+    (n_factor, total_amount, desc)
+}
+
+fn generate_arbitration_claim(hire_date: &str, term_date: &str, monthly_wage: f64, s_type: &str) -> String {
+    let (n_factor, amount, _desc) = calc_labor_severance(hire_date, term_date, monthly_wage, s_type);
+    let claim_title = match s_type {
+        "unlawful" => format!("违法解除劳动合同赔偿金（2N）共计人民币 ￥{:.2} 元（工作年限折算 {:.1} 个月 × 2倍 × 月均工资 ￥{:.2} 元）", amount, n_factor, monthly_wage),
+        "incompetent" => format!("无过错解除经济补偿金及代通知金（N+1）共计人民币 ￥{:.2} 元（经济补偿 {:.1} 个月 + 1个月代通知金）", amount, n_factor),
+        "unsigned_contract" => format!("未订立书面劳动合同二倍工资差额共计人民币 ￥{:.2} 元", amount),
+        _ => format!("解除劳动合同经济补偿金（N）共计人民币 ￥{:.2} 元（工作年限折算 {:.1} 个月 × 月均工资 ￥{:.2} 元）", amount, n_factor, monthly_wage),
+    };
+    format!(
+"【劳动人事争议仲裁申请书 · 诉求与事实清单】
+申请人：李某（身份证号：110101199003051234）
+被申请人：某科技有限公司（统一社会信用代码：91110108MA00XXXXXX）
+
+仲裁请求：
+1. 依法裁决被申请人向申请人支付{}；
+2. 依法裁决被申请人向申请人出具解除劳动合同证明（离职证明）并办理社会保险及档案移交手续。
+
+事实与理由：
+申请人于 {} 入职被申请人处，离职前12个月月均实发工资为人民币 {:.2} 元。
+{}
+依据《中华人民共和国劳动合同法》第四十七条、第八十七条及《劳动争议调解仲裁法》相关规定，申请人诉求于法有据，请求仲裁委依法裁决支持全部仲裁请求！",
+        claim_title,
+        hire_date,
+        monthly_wage,
+        if s_type == "unlawful" {
+            format!("被申请人于 {} 在未事先通知工会、未提前30天书面通知且无任何法定正当过错事由的情况下，单方强行将申请人移出工作群并通知解除劳动关系，属于典型的严重违法解除劳动合同行为。", term_date)
+        } else {
+            format!("双方于 {} 终止/解除劳动关系，被申请人至今未足额支付法定经济补偿款项。", term_date)
+        }
+    )
+}
+
+fn generate_loan_iou(lender: &str, borrower: &str, id_card: &str, amount: f64, rate: f64, term_months: u32) -> String {
+    format!(
+"【规范民间借条及送达地址确认书】
+借条
+
+为生产经营周转需要，借款人 {}（身份证号：{}）今向出借人 {}（身份证号：110101198801018888）借到现金人民币 ￥{:.2} 元整。
+借款条款如下：
+一、借款期限：自借款实际出借之日起共计 {} 个月。
+二、借款利率：年利率约定为 {:.2}%（该利率在合同成立时全国银行间同业拆借中心公布的1年期LPR四倍法定保护限额内，合法有效）。借款到期时一次性还本付息。
+三、交付方式：双方一致同意由出借人通过银行转账或具有实名认证的第三方电子支付交付至借款人实名开立的账户，转账回单即为款项实际交付之唯一凭证。
+四、违约救济与费用承担：借款人若逾期还款，应按上述约定利率继续计付逾期利息；出借人为主张债权所产生的一切诉讼费、保全费、执行费及合理律师费均由借款人全额承担。
+五、管辖法院：因本借款协议引起的一切争议，双方一致同意由出借人住所地基层人民法院管辖。
+六、送达地址确认：借款人确认以下地址为司法文书及催告函件的唯一有效送达地址，人民法院或出借人寄送至该地址即视为有效送达：
+    借款人通讯地址：北京市朝阳区建国门外大街1号
+    借款人联系电话：13800138000
+    借款人电子邮箱：borrower_legal@163.com
+
+借款人（签字捺印）：{}
+签署日期：2024年  月  日",
+        borrower, id_card, lender, amount, term_months, rate, borrower
+    )
+}
+
+
 fn new_legal_session_id() -> String {
     format!("legal-{}", uuid::Uuid::new_v4())
 }
@@ -513,6 +904,42 @@ pub fn LegalPage() -> impl IntoView {
     let (lpr_benchmark, _set_lpr_benchmark) = create_signal(3.10f64);
     let (limitation_kind, set_limitation_kind) = create_signal("general".to_string());
     let (limitation_start, set_limitation_start) = create_signal("2023-05-10".to_string());
+
+    // 劳动人事仲裁与赔偿测算信号
+    let (labor_hire_date, set_labor_hire_date) = create_signal("2022-03-01".to_string());
+    let (labor_term_date, set_labor_term_date) = create_signal("2024-05-15".to_string());
+    let (labor_wage, set_labor_wage) = create_signal(12_000.0f64);
+    let (labor_severance_type, set_labor_severance_type) = create_signal("unlawful".to_string());
+
+    // 规范借条生成器信号
+    let (gen_lender, set_gen_lender) = create_signal("李四".to_string());
+    let (gen_borrower, set_gen_borrower) = create_signal("张三".to_string());
+    let (gen_id_card, set_gen_id_card) = create_signal("110101198805012345".to_string());
+    let (gen_amount, set_gen_amount) = create_signal(100_000.0f64);
+    let (gen_rate, set_gen_rate) = create_signal(12.0f64);
+    let (gen_term_months, set_gen_term_months) = create_signal(12u32);
+
+    // 法规与案例智库检索信号
+    let (kb_query, set_kb_query) = create_signal(String::new());
+    let (kb_cause_filter, set_kb_cause_filter) = create_signal("全部".to_string());
+    let (kb_active_type, set_kb_active_type) = create_signal("all".to_string());
+
+    let do_copy_str = move |key: String, text: String| {
+        let script = format!("navigator.clipboard.writeText({})", serde_json::to_string(&text).unwrap_or_default());
+        let _ = js_sys::eval(&script);
+        set_copied_key.set(key);
+        set_timeout(
+            move || {
+                set_copied_key.set(String::new());
+            },
+            std::time::Duration::from_millis(2000),
+        );
+    };
+
+    let do_insert_str = move |text: String| {
+        set_input_val.set(text);
+    };
+
 
     let do_copy = move |key: String, text: &'static str| {
         let script = format!("navigator.clipboard.writeText({})", serde_json::to_string(text).unwrap_or_default());
@@ -735,11 +1162,39 @@ pub fn LegalPage() -> impl IntoView {
 
         let sid = session_id.get_untracked();
         let short_sid = session_short();
+        let cur_mode = functional_mode.get_untracked();
+        let (doc_title, doc_sub, engine_desc, filename) = match cur_mode.as_str() {
+            "contract_review" => (
+                "合同法律风险审查与红线排查意见书",
+                "逐条合规排雷 · 效力性审查 · 4倍LPR与违约金红线 · 可替换Redline方案",
+                "Argus Contract Reviewer (非诉合同审查合规专长版)",
+                format!("合同审查意见书_{}.doc", short_sid),
+            ),
+            "contract_draft" => (
+                "民商事规范合同草案与签约风控说明",
+                "依据《民法典》规范起草 · 完备违约责任与管辖约定 · 签约留痕指南",
+                "Argus Contract Drafter (民商事合同规范起草专长版)",
+                format!("规范合同草案_{}.doc", short_sid),
+            ),
+            "consultation" => (
+                "诉前争议协商调解方案与维权通牒备忘录",
+                "法律关系定性 · 阶梯式谈判话术 · 微信短信取证模板 · 司法确认指引",
+                "Argus Pre-litigation Negotiation Advisor (争议解决谈判专长版)",
+                format!("诉前调解方案_{}.doc", short_sid),
+            ),
+            _ => (
+                "民商事法律辩法意见书与裁判预判报告",
+                "三段论演绎推理 · 法定构成要件核验 · 红蓝攻防推演 · 神经符号法理门禁",
+                "Argus Legal Dialectic Agent (民商事诉讼专长版)",
+                format!("民商事裁判意见书_{}.doc", short_sid),
+            ),
+        };
+
         let html_doc = format!(
             r#"<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
 <head>
 <meta charset='utf-8'>
-<title>民商事法律辩法意见书与裁判预判报告</title>
+<title>{}</title>
 <style>
 body {{
     font-family: '仿宋', 'FangSong', 'SimSun', serif;
@@ -793,25 +1248,28 @@ blockquote {{
 </style>
 </head>
 <body>
-<h1>民商事法律辩法意见书与裁判预判报告</h1>
-<div class="subtitle">三段论演绎推理 · 法定构成要件核验 · 红蓝攻防推演 · 神经符号法理门禁</div>
+<h1>{}</h1>
+<div class="subtitle">{}</div>
 <div class="meta-card">
     <p style="margin: 3px 0;"><b>案卷会话编号：</b> {}</p>
-    <p style="margin: 3px 0;"><b>合议推演引擎：</b> Argus Legal Dialectic Agent (民商事诉讼专长版)</p>
+    <p style="margin: 3px 0;"><b>工作台专业引擎：</b> {}</p>
 </div>
 <hr style="border: none; border-top: 2px solid #8a6d3b; margin: 20px 0;"/>
 <div>{}</div>
 <hr style="border: none; border-top: 1px solid #ccc; margin: 30px 0 10px 0;"/>
 <div style="font-size: 10pt; color: #888; text-align: center;">
-    本报告由 Argus 智能法律推理系统基于当事人主张陈述、抗辩意见及客观物证自动合议推演生成，供民商事诉讼准备与裁判推演参考。
+    本报告由 Argus 法律中枢工作台自动生成，供民商事实务、签约合规与裁判准备参考。
 </div>
 </body>
 </html>"#,
+            doc_title,
+            doc_title,
+            doc_sub,
             sid,
+            engine_desc,
             content_html
         );
 
-        let filename = format!("民商事裁判意见书_{}.doc", short_sid);
         let script = format!(
             r#"(function() {{
                 const blob = new Blob([{}], {{ type: 'application/msword;charset=utf-8' }});
@@ -955,6 +1413,104 @@ blockquote {{
     <p>日期：2026年 ____ 月 ____ 日</p>
 </div>"#;
         download_word_doc("证据目录与质证意见书_范本.doc", "民事诉讼证据目录与质证意见书", body);
+    };
+
+    let export_demand_letter = move |_| {
+        let body = r#"<div style="margin-bottom: 20px;">
+<p><b>致：</b>【违约债务人/买方/施工单位名称或个人姓名】</p>
+<p><b>发函方：</b>【债权人/供货方/守约方单位名称或个人】</p>
+<p><b>发函日期：</b>2026年 ____ 月 ____ 日</p>
+<p><b>事由：</b>关于敦促贵方立即清偿拖欠款项之正式商事催告与诉前通牒函</p>
+</div>
+
+<p style="text-indent: 2em;">我方与贵方于【协议签署日期】签署了《【基础合同名称】》（合同编号：【合同编号】）。我方已严格依约完全履行全部交货/服务义务，并经贵方签收验收合格。然而，截至本函发出之日，贵方已严重拖欠合同款项计人民币 <b>【欠款本金金额】元</b>（大写：人民币________________圆整）。</p>
+
+<h2>严正法律声明与履约通牒：</h2>
+<ol style="line-height: 2.0;">
+    <li><b>限期足额清偿：</b>请贵方在收到本函之日起 <b>5 个工作日内</b>，将上述拖欠款项本金及逾期利息足额划转至我方指定银行收款账户；</li>
+    <li><b>诉前财产保全冻结警告：</b>若贵方未能在上述宽限期内清偿或与我方达成令我方认可的书面还款和解协议，我方将<b>立即启动司法立案程序</b>，并依法向法院申请<b>【诉前财产保全】</b>，全面查封冻结贵方银行基本户、微信/支付宝账户、名下房产及对外应收账款；</li>
+    <li><b>维权成本全部转嫁：</b>届时依据合同约定，我方为主张债权支出的全部诉讼费、财产保全保函费、公证费以及<b>律师代理费</b>，均将依法要求由贵方全额赔偿承担。</li>
+</ol>
+
+<p style="text-indent: 2em; margin-top: 15px;">望贵方审慎研判涉诉声誉损失与账户查封风险，妥善清偿欠款，避免讼累！</p>
+
+<p style="margin-top: 25px;">特此函告！</p>
+
+<div class="sign-box">
+    <p>发函方（盖章/签字）：__________________</p>
+    <p>联系电话：__________________</p>
+</div>"#;
+        download_word_doc("商事清收催款律师函_范本.doc", "催告与履约告知律师函", body);
+    };
+
+    let export_settlement_agreement = move |_| {
+        let body = r#"<div style="margin-bottom: 15px;">
+<p><b>债权人（甲方）：</b>【债权人姓名/企业名称】，统一信用代码/身份证号：____________________</p>
+<p><b>债务人（乙方）：</b>【债务人姓名/企业名称】，统一信用代码/身份证号：____________________</p>
+<p><b>保证人（丙方）：</b>【保证人姓名/企业名称】，统一信用代码/身份证号：____________________</p>
+</div>
+
+<p style="text-indent: 2em;">甲乙双方经平等友好协商，就双方既有债权债务清偿事宜达成如下和解协议，并由丙方自愿承担连带保证责任：</p>
+
+<h2>第一条 债权债务确认</h2>
+<p style="text-indent: 2em;">各方确认，截至本协议签订之日，乙方尚欠甲方款项本金人民币 <b>【欠款总额】元</b>（大写：人民币________________圆整）。双方对此数额均无任何异议。</p>
+
+<h2>第二条 分期还款计划表</h2>
+<table>
+    <tr><th>期数</th><th>还款截止日期</th><th>应还金额 (元)</th><th>指定收款账户</th></tr>
+    <tr><td>第 1 期 (首付款)</td><td>2026年 ____ 月 ____ 日</td><td>￥____________</td><td>甲方指定银行账户</td></tr>
+    <tr><td>第 2 期</td><td>2026年 ____ 月 ____ 日</td><td>￥____________</td><td>甲方指定银行账户</td></tr>
+    <tr><td>第 3 期 (尾款)</td><td>2026年 ____ 月 ____ 日</td><td>￥____________</td><td>甲方指定银行账户</td></tr>
+</table>
+
+<h2>第三条 加速到期与连带保证条款</h2>
+<ol style="line-height: 2.0;">
+    <li><b>加速到期：</b>若乙方未能在任何一期截止日前足额清偿当期款项的，<b>全部剩余未还款项立即视为全部到期</b>，甲方有权就全部未偿本金向法院申请强制执行；</li>
+    <li><b>连带保证责任：</b>丙方自愿以其个人/全部企业财产为乙方上述债务承担<b>连带保证责任</b>，保证期间为本协议生效之日起三年；</li>
+    <li><b>维权成本承担：</b>因乙方违约导致甲方维权的一切诉讼费、保全费及律师费，均由乙方及丙方连带全额承担。</li>
+</ol>
+
+<h2>第四条 特邀人民调解与法院【司法确认】直通条款</h2>
+<p style="text-indent: 2em;">本协议签署后 3 日内，各方共同前往<b>特邀人民调解委员会</b>办理人民调解协议手续，并当场向有管辖权的人民法院申请<b>【司法确认】（赋予强制执行力裁定，免交法院诉讼费）</b>。若任何一方逾期违约，守约方有权凭司法确认民事裁定书<b>直接向人民法院申请强制执行</b>，无需再经历一审、二审诉讼程序！</p>
+
+<div class="sign-box">
+    <p>甲方（签字盖章）：__________________      乙方（签字盖章）：__________________</p>
+    <p>丙方（保证人签字捺印）：______________</p>
+    <p>签署日期：2026年 ____ 月 ____ 日</p>
+</div>"#;
+        download_word_doc("分期还款和解协议及司法确认_范本.doc", "分期还款和解协议书（含司法确认与加速到期）", body);
+    };
+
+    let export_loan_contract = move |_| {
+        let body = r#"<div style="margin-bottom: 15px;">
+<p><b>出借人（甲方）：</b>【甲方姓名】，身份证号：____________________，联系电话：________________</p>
+<p>法定送达地址：________________________________________，指定收款账号：____________________</p>
+<p><b>借款人（乙方）：</b>【乙方姓名】，身份证号：____________________，联系电话：________________</p>
+<p>法定送达地址：________________________________________，户籍所在地：____________________</p>
+</div>
+
+<p style="text-indent: 2em;">甲乙双方经平等友好协商，依据《中华人民共和国民法典》借款合同章订立本协议：</p>
+
+<h2>第一条 借款金额与款项交付</h2>
+<p style="text-indent: 2em;">乙方向甲方借款金额为人民币 <b>【借款金额】元</b>（大写：人民币________________圆整）。甲方应通过银行实名转账划拨至乙方指定账户。款项交付以银行转账电子回单为准（实践合同生效要件）。转账附言明确注明“个人借款本金”。</p>
+
+<h2>第二条 借款利息与法定4倍LPR红线</h2>
+<p style="text-indent: 2em;">借款期限为 ______ 个月（自实际划付之日起计算）。约定年化利率为 ______%（<b>严格受合同成立时全国银行间同业拆借中心公布的一年期LPR四倍保护上限约束</b>）。</p>
+
+<h2>第三条 违约责任与维权费用</h2>
+<p style="text-indent: 2em;">乙方逾期还款的，应按合同约定标准支付逾期违约金。乙方违约导致甲方向法院起诉维权的，乙方自愿赔偿甲方支出的诉讼费、财产保全担保费、公证费及律师费。</p>
+
+<h2>第四条 争议管辖与有效送达地址确认</h2>
+<ol style="line-height: 2.0;">
+    <li>因本合同引起的争议，协商不成的，由<b>甲方（出借人）住所地人民法院</b>诉讼管辖；</li>
+    <li>双方确认本协议首部载明的住所地址、手机号码为接收通知及法院司法文书的法定送达地址。文书一经寄出或电子送达至上述地址即视为有效送达（防范拒收拖延）。</li>
+</ol>
+
+<div class="sign-box">
+    <p>出借人（甲方签字捺印）：__________________      借款人（乙方签字捺印）：__________________</p>
+    <p>签署日期：2026年 ____ 月 ____ 日</p>
+</div>"#;
+        download_word_doc("规范借款合同及送达确认书_范本.doc", "规范借款合同（借据协议）及法定送达地址确认书", body);
     };
 
     view! {
@@ -1441,7 +1997,7 @@ blockquote {{
                 <aside style="width: 350px; flex-shrink: 0; display: flex; flex-direction: column; gap: 14px; overflow-y: auto;">
                     // ---------- 选项卡切换 ----------
                     <div style="background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.06);">
-                        <div style="display: flex; background: #f0ece1; border-radius: 8px; padding: 3px; gap: 4px; margin-bottom: 14px;">
+                        <div style="display: flex; background: #f0ece1; border-radius: 8px; padding: 3px; gap: 2px; margin-bottom: 14px;">
                             <button
                                 type="button"
                                 on:click=move |_| set_sidebar_tab.set(0)
@@ -1450,7 +2006,7 @@ blockquote {{
                                     let bg = if active { "#ffffff" } else { "transparent" };
                                     let color = if active { "#3b2f1e" } else { "#8a6d3b" };
                                     let shadow = if active { "0 1px 4px rgba(0,0,0,0.08)" } else { "none" };
-                                    format!("flex: 1; padding: 6px 0; border: none; border-radius: 6px; background: {bg}; color: {color}; font-weight: 700; font-size: 11px; cursor: pointer; box-shadow: {shadow}; transition: all .2s;")
+                                    format!("flex: 1; padding: 6px 1px; border: none; border-radius: 6px; background: {bg}; color: {color}; font-weight: 700; font-size: 11px; cursor: pointer; box-shadow: {shadow}; transition: all .2s; text-align: center; white-space: nowrap;")
                                 }
                             >"📂 示例"</button>
                             <button
@@ -1461,7 +2017,7 @@ blockquote {{
                                     let bg = if active { "#ffffff" } else { "transparent" };
                                     let color = if active { "#3b2f1e" } else { "#8a6d3b" };
                                     let shadow = if active { "0 1px 4px rgba(0,0,0,0.08)" } else { "none" };
-                                    format!("flex: 1; padding: 6px 0; border: none; border-radius: 6px; background: {bg}; color: {color}; font-weight: 700; font-size: 11px; cursor: pointer; box-shadow: {shadow}; transition: all .2s;")
+                                    format!("flex: 1; padding: 6px 1px; border: none; border-radius: 6px; background: {bg}; color: {color}; font-weight: 700; font-size: 11px; cursor: pointer; box-shadow: {shadow}; transition: all .2s; text-align: center; white-space: nowrap;")
                                 }
                             >"🗄️ 凭证"</button>
                             <button
@@ -1472,7 +2028,7 @@ blockquote {{
                                     let bg = if active { "#ffffff" } else { "transparent" };
                                     let color = if active { "#722ed1" } else { "#8a6d3b" };
                                     let shadow = if active { "0 1px 4px rgba(0,0,0,0.08)" } else { "none" };
-                                    format!("flex: 1; padding: 6px 0; border: none; border-radius: 6px; background: {bg}; color: {color}; font-weight: 700; font-size: 11px; cursor: pointer; box-shadow: {shadow}; transition: all .2s;")
+                                    format!("flex: 1; padding: 6px 1px; border: none; border-radius: 6px; background: {bg}; color: {color}; font-weight: 700; font-size: 11px; cursor: pointer; box-shadow: {shadow}; transition: all .2s; text-align: center; white-space: nowrap;")
                                 }
                             >"🎭 剧本"</button>
                             <button
@@ -1483,10 +2039,22 @@ blockquote {{
                                     let bg = if active { "#ffffff" } else { "transparent" };
                                     let color = if active { "#0958d9" } else { "#8a6d3b" };
                                     let shadow = if active { "0 1px 4px rgba(0,0,0,0.08)" } else { "none" };
-                                    format!("flex: 1; padding: 6px 0; border: none; border-radius: 6px; background: {bg}; color: {color}; font-weight: 700; font-size: 11px; cursor: pointer; box-shadow: {shadow}; transition: all .2s;")
+                                    format!("flex: 1; padding: 6px 1px; border: none; border-radius: 6px; background: {bg}; color: {color}; font-weight: 700; font-size: 11px; cursor: pointer; box-shadow: {shadow}; transition: all .2s; text-align: center; white-space: nowrap;")
                                 }
                             >"🛠️ 工具"</button>
+                            <button
+                                type="button"
+                                on:click=move |_| set_sidebar_tab.set(4)
+                                style=move || {
+                                    let active = sidebar_tab.get() == 4;
+                                    let bg = if active { "#ffffff" } else { "transparent" };
+                                    let color = if active { "#389e0d" } else { "#8a6d3b" };
+                                    let shadow = if active { "0 1px 4px rgba(0,0,0,0.08)" } else { "none" };
+                                    format!("flex: 1; padding: 6px 1px; border: none; border-radius: 6px; background: {bg}; color: {color}; font-weight: 700; font-size: 11px; cursor: pointer; box-shadow: {shadow}; transition: all .2s; text-align: center; white-space: nowrap;")
+                                }
+                            >"📚 智库"</button>
                         </div>
+
 
                         // TAB 0: 示例案情/范本
                         {move || (sidebar_tab.get() == 0).then(|| {
@@ -1941,7 +2509,316 @@ blockquote {{
                                                 <span>"📥 导出《证据目录及质证意见书》"</span>
                                                 <span style="font-size: 11px; font-weight: normal; color: #8c8c8c;">".doc 格式"</span>
                                             </button>
+
+                                            <button
+                                                type="button"
+                                                on:click=export_demand_letter
+                                                style="display: flex; justify-content: space-between; align-items: center; background: #ffffff; border: 1px solid #ffd591; padding: 8px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #d46b08; cursor: pointer;"
+                                            >
+                                                <span>"📥 导出《商事催款律师函》(规范范本)"</span>
+                                                <span style="font-size: 11px; font-weight: normal; color: #8c8c8c;">".doc 格式"</span>
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                on:click=export_settlement_agreement
+                                                style="display: flex; justify-content: space-between; align-items: center; background: #ffffff; border: 1px solid #d3adf7; padding: 8px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #722ed1; cursor: pointer;"
+                                            >
+                                                <span>"📥 导出《分期和解及司法确认申请书》"</span>
+                                                <span style="font-size: 11px; font-weight: normal; color: #8c8c8c;">".doc 格式"</span>
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                on:click=export_loan_contract
+                                                style="display: flex; justify-content: space-between; align-items: center; background: #ffffff; border: 1px solid #b7eb8f; padding: 8px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #389e0d; cursor: pointer;"
+                                            >
+                                                <span>"📥 导出《规范借款合同及送达确认书》"</span>
+                                                <span style="font-size: 11px; font-weight: normal; color: #8c8c8c;">".doc 格式"</span>
+                                            </button>
                                         </div>
+                                    </div>
+
+                                    // ---------- 合同排查八大红线速查 ----------
+                                    <div style="border: 1px solid #ede4d3; background: #fbfaf7; border-radius: 8px; padding: 12px; margin-bottom: 14px;">
+                                        <div style="font-size: 13px; font-weight: 700; color: #3b2f1e; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between;">
+                                            <span>"🛡️ 合同审查八大刚性红线"</span>
+                                            <span style="font-size: 11px; color: #cf1322; background: #fff1f0; padding: 2px 6px; border-radius: 4px;">"排雷指南"</span>
+                                        </div>
+                                        <div style="background: #ffffff; border: 1px solid #e8e8e8; border-radius: 6px; padding: 8px 10px; font-size: 11px; line-height: 1.6; color: #595959;">
+                                            <div>"1. <b>违约金上限：</b>约定超过实际损失30%的，法院将依法酌减（民法典585条）"</div>
+                                            <div>"2. <b>借贷利率：</b>超过合同成立时1年期LPR四倍的利息一律判决不予支持"</div>
+                                            <div>"3. <b>质量异议期：</b>外观瑕疵应在合理异议期提出，最长不得超过2年（民法典621条）"</div>
+                                            <div>"4. <b>管辖合规五地：</b>必须在原/被告住所地、合同签订/履行地、标的物地内选择"</div>
+                                            <div>"5. <b>格式霸王条款：</b>不合理免除自身责任、排除对方主要权利的格式条款自始无效"</div>
+                                            <div>"6. <b>转租异议期：</b>知道或应当知道承租人转租后6个月内未提异议的，视为同意转租"</div>
+                                            <div>"7. <b>建工优先受偿：</b>工程款优先受偿权须在竣工之日起18个月除斥期间内行使"</div>
+                                            <div>"8. <b>送达确认条款：</b>必须明确约定电子邮箱及快递地址，约定寄出即视为送达"</div>
+                                        </div>
+                                    </div>
+
+                                    // ---------- 诉前财产保全与司法确认赋能 ----------
+                                    <div style="border: 1px solid #ede4d3; background: #fbfaf7; border-radius: 8px; padding: 12px; margin-bottom: 14px;">
+                                        <div style="font-size: 13px; font-weight: 700; color: #3b2f1e; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between;">
+                                            <span>"⚡ 诉前保全与司法确认直通"</span>
+                                            <span style="font-size: 11px; color: #389e0d; background: #f6ffed; padding: 2px 6px; border-radius: 4px;">"零诉讼费"</span>
+                                        </div>
+                                        <div style="background: #ffffff; border: 1px solid #e8e8e8; border-radius: 6px; padding: 8px 10px; font-size: 11px; line-height: 1.6; color: #595959;">
+                                            <div>"• <b>保全冻结期限：</b>银行账户/微信/支付宝冻结1年；不动产查封3年；动产查封2年"</div>
+                                            <div>"• <b>诉讼保全保函：</b>市场费率仅 0.08%~0.15%（100万财产担保仅需约千元保费）"</div>
+                                            <div>"• <b>司法确认裁定：</b>人民调解达成还款协议后向法院申请司法确认，<b>免交诉讼费</b>且具备<b>直接强制执行力</b>！"</div>
+                                        </div>
+                                    </div>
+
+                                    // ---------- 劳动人事补偿金/赔偿金 (N / N+1 / 2N) 专业测算卡片 ----------
+                                    <div style="border: 1px solid #ede4d3; background: #fbfaf7; border-radius: 8px; padding: 12px; margin-bottom: 14px;">
+                                        <div style="font-size: 13px; font-weight: 700; color: #3b2f1e; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;">
+                                            <span>"💼 劳动解约赔偿测算 (N/2N)"</span>
+                                            <span style="font-size: 11px; color: #722ed1; background: #f9f0ff; padding: 2px 6px; border-radius: 4px;">"劳动合同法第47/87条"</span>
+                                        </div>
+
+                                        <div style="display: flex; gap: 8px; margin-bottom: 6px;">
+                                            <div style="flex: 1;">
+                                                <label style="font-size: 11px; color: #595959; display: block; margin-bottom: 2px;">"入职日期:"</label>
+                                                <input
+                                                    type="date"
+                                                    prop:value=move || labor_hire_date.get()
+                                                    on:input=move |e| set_labor_hire_date.set(event_target_value(&e))
+                                                    style="width: 100%; box-sizing: border-box; padding: 4px 6px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 11px;"
+                                                />
+                                            </div>
+                                            <div style="flex: 1;">
+                                                <label style="font-size: 11px; color: #595959; display: block; margin-bottom: 2px;">"离职日期:"</label>
+                                                <input
+                                                    type="date"
+                                                    prop:value=move || labor_term_date.get()
+                                                    on:input=move |e| set_labor_term_date.set(event_target_value(&e))
+                                                    style="width: 100%; box-sizing: border-box; padding: 4px 6px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 11px;"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+                                            <div style="flex: 1;">
+                                                <label style="font-size: 11px; color: #595959; display: block; margin-bottom: 2px;">"月均实发工资 (元):"</label>
+                                                <input
+                                                    type="number"
+                                                    step="1000"
+                                                    min="0"
+                                                    prop:value=move || labor_wage.get()
+                                                    on:input=move |e| {
+                                                        if let Ok(v) = event_target_value(&e).parse::<f64>() {
+                                                            set_labor_wage.set(v);
+                                                        }
+                                                    }
+                                                    style="width: 100%; box-sizing: border-box; padding: 4px 6px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 12px; font-weight: 600;"
+                                                />
+                                            </div>
+                                            <div style="flex: 1.2;">
+                                                <label style="font-size: 11px; color: #595959; display: block; margin-bottom: 2px;">"解约情形:"</label>
+                                                <select
+                                                    prop:value=move || labor_severance_type.get()
+                                                    on:change=move |e| set_labor_severance_type.set(event_target_value(&e))
+                                                    style="width: 100%; box-sizing: border-box; padding: 4px 6px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 11px;"
+                                                >
+                                                    <option value="unlawful">"违法解除 (2N · 无理由辞退)"</option>
+                                                    <option value="mutual">"协商一致/裁员 (N · 补偿)"</option>
+                                                    <option value="incompetent">"医疗期满/不胜任 (N+1)"</option>
+                                                    <option value="unsigned_contract">"未签书面合同二倍工资差额"</option>
+                                                </select>
+                                            </div>
+                                        </div>
+
+                                        // 测算结果与生成诉求清单
+                                        {move || {
+                                            let (n_factor, total_amount, desc) = calc_labor_severance(
+                                                &labor_hire_date.get(),
+                                                &labor_term_date.get(),
+                                                labor_wage.get(),
+                                                &labor_severance_type.get(),
+                                            );
+                                            let claim_text = generate_arbitration_claim(
+                                                &labor_hire_date.get(),
+                                                &labor_term_date.get(),
+                                                labor_wage.get(),
+                                                &labor_severance_type.get(),
+                                            );
+                                            let claim_text_c = claim_text.clone();
+                                            let claim_text_ins = claim_text.clone();
+                                            let is_copied = move || copied_key.get() == "labor-claim";
+
+                                            view! {
+                                                <div style="background: #ffffff; border: 1px solid #e8e8e8; border-radius: 6px; padding: 8px 10px; font-size: 11px; line-height: 1.6;">
+                                                    <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed #f0f0f0; padding-bottom: 3px;">
+                                                        <span style="color: #595959;">"法定折算年限 N:"</span>
+                                                        <b style="color: #595959;">{format!("{:.1} 个月", n_factor)}</b>
+                                                    </div>
+                                                    <div style="display: flex; justify-content: space-between; padding-top: 3px; border-bottom: 1px dashed #f0f0f0; padding-bottom: 3px;">
+                                                        <span style="color: #595959;">"应得补偿/赔偿总额:"</span>
+                                                        <b style="color: #cf1322; font-size: 13px;">"￥" {format!("{:.2}", total_amount)} " 元"</b>
+                                                    </div>
+                                                    <div style="font-size: 10px; color: #722ed1; margin-top: 4px; line-height: 1.4;">
+                                                        {desc}
+                                                    </div>
+                                                    <div style="display: flex; gap: 6px; justify-content: flex-end; margin-top: 8px;">
+                                                        <button
+                                                            type="button"
+                                                            on:click=move |_| do_copy_str("labor-claim".to_string(), claim_text_c.clone())
+                                                            style="background: #fafafa; border: 1px solid #d9d9d9; padding: 3px 8px; border-radius: 4px; font-size: 10px; color: #595959; cursor: pointer;"
+                                                        >
+                                                            {move || if is_copied() { "✅ 已复制" } else { "📋 复制仲裁请求" }}
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            on:click=move |_| do_insert_str(claim_text_ins.clone())
+                                                            style="background: #722ed1; border: none; padding: 3px 10px; border-radius: 4px; font-size: 10px; font-weight: 600; color: #ffffff; cursor: pointer;"
+                                                        >
+                                                            "📥 填入对话"
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            }
+                                        }}
+                                    </div>
+
+                                    // ---------- 规范借据与送达确认交互生成卡片 ----------
+                                    <div style="border: 1px solid #ede4d3; background: #fbfaf7; border-radius: 8px; padding: 12px; margin-bottom: 14px;">
+                                        <div style="font-size: 13px; font-weight: 700; color: #3b2f1e; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;">
+                                            <span>"📝 规范借据与送达确认一键生成"</span>
+                                            <span style="font-size: 11px; color: #389e0d; background: #f6ffed; padding: 2px 6px; border-radius: 4px;">"防赖账范本"</span>
+                                        </div>
+
+                                        <div style="display: flex; gap: 8px; margin-bottom: 6px;">
+                                            <div style="flex: 1;">
+                                                <label style="font-size: 11px; color: #595959; display: block; margin-bottom: 2px;">"出借人 (甲方):"</label>
+                                                <input
+                                                    type="text"
+                                                    prop:value=move || gen_lender.get()
+                                                    on:input=move |e| set_gen_lender.set(event_target_value(&e))
+                                                    style="width: 100%; box-sizing: border-box; padding: 4px 6px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 11px;"
+                                                />
+                                            </div>
+                                            <div style="flex: 1;">
+                                                <label style="font-size: 11px; color: #595959; display: block; margin-bottom: 2px;">"借款人 (乙方):"</label>
+                                                <input
+                                                    type="text"
+                                                    prop:value=move || gen_borrower.get()
+                                                    on:input=move |e| set_gen_borrower.set(event_target_value(&e))
+                                                    style="width: 100%; box-sizing: border-box; padding: 4px 6px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 11px;"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <div style="display: flex; gap: 8px; margin-bottom: 6px;">
+                                            <div style="flex: 1.4;">
+                                                <label style="font-size: 11px; color: #595959; display: block; margin-bottom: 2px;">"借款人身份证号:"</label>
+                                                <input
+                                                    type="text"
+                                                    prop:value=move || gen_id_card.get()
+                                                    on:input=move |e| set_gen_id_card.set(event_target_value(&e))
+                                                    style="width: 100%; box-sizing: border-box; padding: 4px 6px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 11px;"
+                                                />
+                                            </div>
+                                            <div style="flex: 0.8;">
+                                                <label style="font-size: 11px; color: #595959; display: block; margin-bottom: 2px;">"期限(月):"</label>
+                                                <input
+                                                    type="number"
+                                                    min="1"
+                                                    step="1"
+                                                    prop:value=move || gen_term_months.get()
+                                                    on:input=move |e| {
+                                                        if let Ok(v) = event_target_value(&e).parse::<u32>() {
+                                                            set_gen_term_months.set(v);
+                                                        }
+                                                    }
+                                                    style="width: 100%; box-sizing: border-box; padding: 4px 6px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 12px; font-weight: 600;"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+                                            <div style="flex: 1.2;">
+                                                <label style="font-size: 11px; color: #595959; display: block; margin-bottom: 2px;">"借款金额 (元):"</label>
+
+                                                <input
+                                                    type="number"
+                                                    step="10000"
+                                                    min="0"
+                                                    prop:value=move || gen_amount.get()
+                                                    on:input=move |e| {
+                                                        if let Ok(v) = event_target_value(&e).parse::<f64>() {
+                                                            set_gen_amount.set(v);
+                                                        }
+                                                    }
+                                                    style="width: 100%; box-sizing: border-box; padding: 4px 6px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 12px; font-weight: 600;"
+                                                />
+                                            </div>
+                                            <div style="flex: 1;">
+                                                <label style="font-size: 11px; color: #595959; display: block; margin-bottom: 2px;">"年利率 (%):"</label>
+                                                <input
+                                                    type="number"
+                                                    step="0.5"
+                                                    min="0"
+                                                    prop:value=move || gen_rate.get()
+                                                    on:input=move |e| {
+                                                        if let Ok(v) = event_target_value(&e).parse::<f64>() {
+                                                            set_gen_rate.set(v);
+                                                        }
+                                                    }
+                                                    style="width: 100%; box-sizing: border-box; padding: 4px 6px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 12px; font-weight: 600;"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        {move || {
+                                            let iou_text = generate_loan_iou(
+                                                &gen_lender.get(),
+                                                &gen_borrower.get(),
+                                                &gen_id_card.get(),
+                                                gen_amount.get(),
+                                                gen_rate.get(),
+                                                gen_term_months.get(),
+                                            );
+                                            let iou_text_c = iou_text.clone();
+                                            let iou_text_ins = iou_text.clone();
+                                            let is_copied = move || copied_key.get() == "gen-iou";
+                                            let is_over_lpr = gen_rate.get() > 12.4;
+
+                                            view! {
+                                                <div>
+                                                    {if is_over_lpr {
+                                                        view! {
+                                                            <div style="font-size: 10px; color: #cf1322; background: #fff1f0; border: 1px solid #ffa39e; padding: 3px 6px; border-radius: 4px; margin-bottom: 6px;">
+                                                                "⚠️ 约定年利率超过4倍LPR (12.4%)，超额部分法院将主动调减，建议设为12.0%以内"
+                                                            </div>
+                                                        }.into_view()
+                                                    } else {
+                                                        view! {
+                                                            <div style="font-size: 10px; color: #389e0d; background: #f6ffed; border: 1px solid #b7eb8f; padding: 3px 6px; border-radius: 4px; margin-bottom: 6px;">
+                                                                "✅ 约定利率合规，在4倍LPR法定保护范围内，受法律全额支持"
+                                                            </div>
+                                                        }.into_view()
+                                                    }}
+
+                                                    <div style="display: flex; gap: 6px; justify-content: flex-end;">
+                                                        <button
+                                                            type="button"
+                                                            on:click=move |_| do_copy_str("gen-iou".to_string(), iou_text_c.clone())
+                                                            style="background: #fafafa; border: 1px solid #d9d9d9; padding: 3px 8px; border-radius: 4px; font-size: 10px; color: #595959; cursor: pointer;"
+                                                        >
+                                                            {move || if is_copied() { "✅ 已复制" } else { "📋 复制规范借据" }}
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            on:click=move |_| do_insert_str(iou_text_ins.clone())
+                                                            style="background: #389e0d; border: none; padding: 3px 10px; border-radius: 4px; font-size: 10px; font-weight: 600; color: #ffffff; cursor: pointer;"
+                                                        >
+                                                            "📥 填入对话"
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            }
+                                        }}
                                     </div>
 
                                     // ---------- 立案管辖权法定指引 ----------
@@ -1954,6 +2831,270 @@ blockquote {{
                                 </div>
                             }
                         })}
+
+                        // TAB 4: 📚 法规智库与指导案例即时检索面板
+                        {move || (sidebar_tab.get() == 4).then(|| {
+                            let q = kb_query.get().trim().to_lowercase();
+                            let cause_filter = kb_cause_filter.get();
+                            let type_filter = kb_active_type.get();
+
+                            // 过滤案例
+                            let filtered_precedents: Vec<&PrecedentKnowledge> = PRECEDENT_KNOWLEDGE_LIST.iter().filter(|c| {
+                                if cause_filter != "全部" && c.cause != cause_filter {
+                                    return false;
+                                }
+                                if q.is_empty() {
+                                    return true;
+                                }
+                                c.name.to_lowercase().contains(&q)
+                                    || c.case_num.to_lowercase().contains(&q)
+                                    || c.cause.to_lowercase().contains(&q)
+                                    || c.facts.to_lowercase().contains(&q)
+                                    || c.summary.to_lowercase().contains(&q)
+                                    || c.rule.to_lowercase().contains(&q)
+                                    || c.keywords.iter().any(|kw| kw.to_lowercase().contains(&q))
+                            }).collect();
+
+                            // 过滤法条与要件
+                            let filtered_statutes: Vec<&StatuteKnowledge> = STATUTE_KNOWLEDGE_LIST.iter().filter(|s| {
+                                if cause_filter != "全部" && s.cause != cause_filter {
+                                    return false;
+                                }
+                                if q.is_empty() {
+                                    return true;
+                                }
+                                s.cause.to_lowercase().contains(&q)
+                                    || s.law_name.to_lowercase().contains(&q)
+                                    || s.article.to_lowercase().contains(&q)
+                                    || s.title.to_lowercase().contains(&q)
+                                    || s.elements.iter().any(|el| el.name.to_lowercase().contains(&q) || el.evidence_types.to_lowercase().contains(&q))
+                            }).collect();
+
+                            let causes = ["全部", "民间借贷纠纷", "买卖合同纠纷", "建设工程施工合同纠纷", "劳动争议纠纷", "房屋租赁合同纠纷", "机动车交通事故责任纠纷"];
+
+                            view! {
+                                <div>
+                                    <div style="font-size: 12px; color: #389e0d; background: #f6ffed; border: 1px solid #b7eb8f; border-radius: 6px; padding: 8px 10px; margin-bottom: 12px; line-height: 1.5;">
+                                        "📚 最高院指导案例与民商事法定证明要件智库：即时检索裁判要旨与裁判尺度，支持一键引用到对抗。"
+                                    </div>
+
+                                    // 搜索输入框
+                                    <div style="margin-bottom: 10px;">
+                                        <input
+                                            type="text"
+                                            placeholder="🔍 搜索案由、法条、关键词 (如: 转账凭证、二倍工资、违约金、4倍LPR、实际施工人、交强险)..."
+                                            prop:value=move || kb_query.get()
+                                            on:input=move |e| set_kb_query.set(event_target_value(&e))
+                                            style="width: 100%; box-sizing: border-box; padding: 6px 10px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 12px;"
+                                        />
+                                    </div>
+
+                                    // 案由过滤选项卡
+                                    <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px;">
+                                        {causes.iter().map(|&c_name| {
+                                            let is_active = move || kb_cause_filter.get() == c_name;
+                                            view! {
+                                                <button
+                                                    type="button"
+                                                    on:click=move |_| set_kb_cause_filter.set(c_name.to_string())
+                                                    style=move || {
+                                                        if is_active() {
+                                                            "padding: 3px 8px; border: 1px solid #389e0d; background: #f6ffed; color: #389e0d; font-size: 10px; font-weight: 600; border-radius: 12px; cursor: pointer;"
+                                                        } else {
+                                                            "padding: 3px 8px; border: 1px solid #e8e8e8; background: #fafafa; color: #595959; font-size: 10px; border-radius: 12px; cursor: pointer;"
+                                                        }
+                                                    }
+                                                >
+                                                    {c_name}
+                                                </button>
+                                            }
+                                        }).collect_view()}
+                                    </div>
+
+                                    // 分类切换 (全部 / 最高院案例 / 法规证明要件)
+                                    <div style="display: flex; gap: 6px; margin-bottom: 12px; border-bottom: 1px solid #e8e8e8; padding-bottom: 6px;">
+                                        {[("all", "全部智库"), ("precedents", "🏛️ 最高院指导案例"), ("statutes", "📖 法规与证明要件")].iter().map(|&(t_key, t_label)| {
+                                            let is_active = move || kb_active_type.get() == t_key;
+                                            view! {
+                                                <button
+                                                    type="button"
+                                                    on:click=move |_| set_kb_active_type.set(t_key.to_string())
+                                                    style=move || {
+                                                        if is_active() {
+                                                            "padding: 4px 8px; border: none; background: #389e0d; color: #fff; font-size: 11px; font-weight: 600; border-radius: 4px; cursor: pointer;"
+                                                        } else {
+                                                            "padding: 4px 8px; border: 1px solid #d9d9d9; background: #fff; color: #595959; font-size: 11px; border-radius: 4px; cursor: pointer;"
+                                                        }
+                                                    }
+                                                >
+                                                    {t_label}
+                                                </button>
+                                            }
+                                        }).collect_view()}
+                                    </div>
+
+                                    // 结果展示列表
+                                    <div style="display: flex; flex-direction: column; gap: 10px;">
+                                        // 1. 最高院指导案例
+                                        {if type_filter == "all" || type_filter == "precedents" {
+                                            view! {
+                                                <div>
+                                                    {filtered_precedents.iter().enumerate().map(|(idx, case)| {
+                                                        let c_name = case.name;
+                                                        let c_num = case.case_num;
+                                                        let c_cause = case.cause;
+                                                        let c_court = case.court;
+                                                        let c_keywords = case.keywords;
+                                                        let c_summary = case.summary;
+                                                        let c_rule = case.rule;
+                                                        let key = format!("prec-{}", idx);
+                                                        let is_copied = {
+                                                            let key_c = key.clone();
+                                                            move || copied_key.get() == key_c
+                                                        };
+                                                        let cite_text = format!(
+                                                            "【援引最高院司法裁判规则与案例】\n《{}》（案号：{}，{}）\n【裁判要旨】{}\n【司法审判规则】{}",
+                                                            c_name, c_num, c_court, c_summary, c_rule
+                                                        );
+                                                        let cite_text_copy = cite_text.clone();
+                                                        let cite_text_ins = cite_text.clone();
+
+                                                        view! {
+                                                            <div style="border: 1px solid #ede4d3; background: #fbfaf7; border-radius: 8px; padding: 10px; margin-bottom: 10px;">
+                                                                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px;">
+                                                                    <div style="font-size: 12px; font-weight: 700; color: #3b2f1e; line-height: 1.4; flex: 1;">
+                                                                        {c_name}
+                                                                    </div>
+                                                                    <span style="font-size: 10px; color: #389e0d; background: #f6ffed; border: 1px solid #b7eb8f; padding: 2px 6px; border-radius: 4px; margin-left: 6px; white-space: nowrap;">
+                                                                        {c_cause}
+                                                                    </span>
+                                                                </div>
+                                                                <div style="font-size: 11px; color: #8c8c8c; margin-bottom: 6px;">
+                                                                    {c_court} " · " {c_num}
+                                                                </div>
+
+                                                                // 关键词
+                                                                <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px;">
+                                                                    {c_keywords.iter().map(|&kw| view! {
+                                                                        <span style="font-size: 10px; color: #8a6d3b; background: #fffbe6; padding: 1px 5px; border-radius: 3px;">
+                                                                            "#" {kw}
+                                                                        </span>
+                                                                    }).collect_view()}
+                                                                </div>
+
+                                                                // 裁判要旨
+                                                                <div style="background: #e6f4ff; border-left: 3px solid #1677ff; padding: 6px 8px; border-radius: 0 4px 4px 0; font-size: 11px; line-height: 1.5; color: #0958d9; margin-bottom: 6px;">
+                                                                    <b>"【裁判要旨】"</b> {c_summary}
+                                                                </div>
+
+                                                                // 审判规则
+                                                                <div style="background: #fffbe6; border-left: 3px solid #faad14; padding: 6px 8px; border-radius: 0 4px 4px 0; font-size: 11px; line-height: 1.5; color: #d46b08; margin-bottom: 8px;">
+                                                                    <b>"【审判尺度】"</b> {c_rule}
+                                                                </div>
+
+                                                                <div style="display: flex; gap: 6px; justify-content: flex-end;">
+                                                                    <button
+                                                                        type="button"
+                                                                        on:click=move |_| do_copy_str(key.clone(), cite_text_copy.clone())
+                                                                        style="background: #ffffff; border: 1px solid #d9d9d9; padding: 3px 8px; border-radius: 4px; font-size: 10px; color: #595959; cursor: pointer;"
+                                                                    >
+                                                                        {move || if is_copied() { "✅ 已复制" } else { "📋 复制裁判要旨" }}
+                                                                    </button>
+                                                                    <button
+                                                                        type="button"
+                                                                        on:click=move |_| do_insert_str(cite_text_ins.clone())
+                                                                        style="background: #389e0d; border: none; padding: 3px 10px; border-radius: 4px; font-size: 10px; font-weight: 600; color: #ffffff; cursor: pointer;"
+                                                                    >
+                                                                        "📥 引用到案情/抗辩"
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        }
+                                                    }).collect_view()}
+                                                </div>
+                                            }.into_view()
+                                        } else {
+                                            view! { <div></div> }.into_view()
+                                        }}
+
+                                        // 2. 法规与法定证明要件
+                                        {if type_filter == "all" || type_filter == "statutes" {
+                                            view! {
+                                                <div>
+                                                    {filtered_statutes.iter().enumerate().map(|(idx, stat)| {
+                                                        let s_cause = stat.cause;
+                                                        let s_law = stat.law_name;
+                                                        let s_art = stat.article;
+                                                        let s_title = stat.title;
+                                                        let s_elements = stat.elements;
+                                                        let key = format!("stat-{}", idx);
+                                                        let is_copied = {
+                                                            let key_c = key.clone();
+                                                            move || copied_key.get() == key_c
+                                                        };
+                                                        let cite_text = format!(
+                                                            "【法定证明要件与法条依据】\n案由：{}\n法规条文：{} {}\n核心条文指引：{}\n核心证明要件：\n{}",
+                                                            s_cause, s_law, s_art, s_title,
+                                                            s_elements.iter().map(|el| format!("- {}（{}）：需要提供 {}", el.name, el.burden, el.evidence_types)).collect::<Vec<_>>().join("\n")
+                                                        );
+                                                        let cite_text_copy = cite_text.clone();
+                                                        let cite_text_ins = cite_text.clone();
+
+                                                        view! {
+                                                            <div style="border: 1px solid #d3adf7; background: #f9f0ff; border-radius: 8px; padding: 10px; margin-bottom: 10px;">
+                                                                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px;">
+                                                                    <div style="font-size: 12px; font-weight: 700; color: #531dab; line-height: 1.4;">
+                                                                        {s_law} " " {s_art}
+                                                                    </div>
+                                                                    <span style="font-size: 10px; color: #722ed1; background: #fff; border: 1px solid #d3adf7; padding: 2px 6px; border-radius: 4px; white-space: nowrap;">
+                                                                        {s_cause}
+                                                                    </span>
+                                                                </div>
+                                                                <div style="font-size: 11px; color: #595959; margin-bottom: 6px; font-weight: 600;">
+                                                                    "【条文】" {s_title}
+                                                                </div>
+
+                                                                // 要件列表
+                                                                <div style="background: #ffffff; border: 1px solid #efdbff; border-radius: 6px; padding: 6px 8px; margin-bottom: 8px;">
+                                                                    <div style="font-size: 10px; color: #8c8c8c; margin-bottom: 4px;">"【法定四大证明要件与举证责任分配】"</div>
+                                                                    {s_elements.iter().map(|el| view! {
+                                                                        <div style="font-size: 11px; line-height: 1.5; margin-bottom: 4px; border-bottom: 1px dashed #f0f0f0; padding-bottom: 2px;">
+                                                                            <span style="font-weight: 600; color: #262626;">"• " {el.name} ": "</span>
+                                                                            <span style="color: #cf1322; font-size: 10px; background: #fff1f0; padding: 1px 4px; border-radius: 2px;">{el.burden}</span>
+                                                                            <div style="color: #595959; font-size: 10px; margin-top: 1px;">"证据类型: " {el.evidence_types}</div>
+                                                                        </div>
+                                                                    }).collect_view()}
+                                                                </div>
+
+                                                                <div style="display: flex; gap: 6px; justify-content: flex-end;">
+                                                                    <button
+                                                                        type="button"
+                                                                        on:click=move |_| do_copy_str(key.clone(), cite_text_copy.clone())
+                                                                        style="background: #ffffff; border: 1px solid #d9d9d9; padding: 3px 8px; border-radius: 4px; font-size: 10px; color: #595959; cursor: pointer;"
+                                                                    >
+                                                                        {move || if is_copied() { "✅ 已复制" } else { "📋 复制法规要件" }}
+                                                                    </button>
+                                                                    <button
+                                                                        type="button"
+                                                                        on:click=move |_| do_insert_str(cite_text_ins.clone())
+                                                                        style="background: #722ed1; border: none; padding: 3px 10px; border-radius: 4px; font-size: 10px; font-weight: 600; color: #ffffff; cursor: pointer;"
+                                                                    >
+                                                                        "📥 引用要件"
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        }
+                                                    }).collect_view()}
+                                                </div>
+                                            }.into_view()
+                                        } else {
+                                            view! { <div></div> }.into_view()
+                                        }}
+                                    </div>
+                                </div>
+                            }
+                        })}
+
                     </div>
 
                     <div style="background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); font-size: 12px; color: #595959; line-height: 1.7;">

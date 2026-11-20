@@ -1621,3 +1621,59 @@ body {
     background: #001529;
     color: white;
 }
+
+/* ========================================================
+   [Argus Legal Agent] Redline, Arbitration & Knowledge Base Styles
+   ======================================================== */
+.legal-redline-del {
+    background: #fff1f0;
+    border-left: 4px solid #f5222d;
+    border-radius: 4px;
+    padding: 8px 12px;
+    margin: 8px 0;
+    color: #cf1322;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.legal-redline-add {
+    background: #f6ffed;
+    border-left: 4px solid #52c41a;
+    border-radius: 4px;
+    padding: 8px 12px;
+    margin: 8px 0;
+    color: #237804;
+    font-size: 13px;
+    line-height: 1.6;
+    font-weight: 500;
+}
+
+.legal-insight-box {
+    background: #fffbe6;
+    border: 1px solid #ffe58f;
+    border-radius: 6px;
+    padding: 8px 12px;
+    margin: 6px 0;
+    color: #8a6d3b;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.legal-speech-card {
+    background: #fafafa;
+    border: 1px solid #d9d9d9;
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin: 8px 0;
+    position: relative;
+}
+
+.legal-speech-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    font-weight: 600;
+    font-size: 12px;
+}
+
