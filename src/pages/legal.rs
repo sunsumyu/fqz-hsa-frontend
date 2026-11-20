@@ -442,6 +442,8 @@ pub fn LegalPage() -> impl IntoView {
     let (lpr_principal, set_lpr_principal) = create_signal(100_000.0f64);
     let (lpr_agreed_rate, set_lpr_agreed_rate) = create_signal(24.0f64);
     let (lpr_benchmark, _set_lpr_benchmark) = create_signal(3.10f64);
+    let (limitation_kind, set_limitation_kind) = create_signal("general".to_string());
+    let (limitation_start, set_limitation_start) = create_signal("2023-05-10".to_string());
 
     let do_copy = move |key: String, text: &'static str| {
         let script = format!("navigator.clipboard.writeText({})", serde_json::to_string(text).unwrap_or_default());
@@ -1484,6 +1486,104 @@ blockquote {{
                                                 "⚖️ 规则：交强险限额内先行足额全额赔偿，不扣减受害人过错比例！"
                                             </div>
                                         </div>
+                                    </div>
+
+                                    // ---------- 诉讼时效与法定除斥期间推算卡片 ----------
+                                    <div style="border: 1px solid #ede4d3; background: #fbfaf7; border-radius: 8px; padding: 12px; margin-bottom: 14px;">
+                                        <div style="font-size: 13px; font-weight: 700; color: #3b2f1e; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;">
+                                            <span>"⏳ 诉讼时效与除斥期间推算"</span>
+                                            <span style="font-size: 11px; color: #722ed1; background: #f9f0ff; padding: 2px 6px; border-radius: 4px;">"期间起算与中断"</span>
+                                        </div>
+
+                                        <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px;">
+                                            <div>
+                                                <label style="font-size: 11px; color: #595959; display: block; margin-bottom: 2px;">"期间类型 (法定义务与除斥):"</label>
+                                                <select
+                                                    style="width: 100%; box-sizing: border-box; padding: 4px 6px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 12px; font-weight: 500;"
+                                                    on:change=move |e| set_limitation_kind.set(event_target_value(&e))
+                                                    prop:value=move || limitation_kind.get()
+                                                >
+                                                    <option value="general">"普通民商事诉讼时效 (3年 · 可中断)"</option>
+                                                    <option value="labor">"劳动争议仲裁时效 (1年 · 可中断)"</option>
+                                                    <option value="lease_objection">"房屋转租异议期 (6个月 · 除斥期间不可中断)"</option>
+                                                    <option value="construction_priority">"建工工程款优先受偿权 (18个月 · 除斥期间)"</option>
+                                                    <option value="appeal_civil">"一审民事判决上诉期 (15日 · 程序期间)"</option>
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <label style="font-size: 11px; color: #595959; display: block; margin-bottom: 2px;">"起算基准日期 (届满日/解约日/送达日):"</label>
+                                                <input
+                                                    type="date"
+                                                    style="width: 100%; box-sizing: border-box; padding: 4px 6px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 12px;"
+                                                    prop:value=move || limitation_start.get()
+                                                    on:input=move |e| set_limitation_start.set(event_target_value(&e))
+                                                />
+                                            </div>
+                                        </div>
+
+                                        // 测算结果展示
+                                        {move || {
+                                            let kind = limitation_kind.get();
+                                            let s_date = limitation_start.get();
+                                            let parts: Vec<&str> = s_date.split('-').collect();
+                                            let (expiry_str, law_tip, is_peremptory) = if parts.len() == 3 {
+                                                let y = parts[0].parse::<i32>().unwrap_or(2023);
+                                                let m = parts[1].parse::<i32>().unwrap_or(5);
+                                                let d = parts[2].parse::<i32>().unwrap_or(10);
+                                                match kind.as_str() {
+                                                    "labor" => (
+                                                        format!("{:04}-{:02}-{:02}", y + 1, m, d),
+                                                        "《劳动争议调解仲裁法》第27条 · 劳动仲裁时效1年，可因提出协商或催告中断重新起算",
+                                                        false,
+                                                    ),
+                                                    "lease_objection" => {
+                                                        let (nm, ny) = if m + 6 > 12 { (m + 6 - 12, y + 1) } else { (m + 6, y) };
+                                                        (
+                                                            format!("{:04}-{:02}-{:02}", ny, nm, d),
+                                                            "《民法典》第716条第2款 · 6个月转租异议期属于法定除斥期间，不可中断，逾期视为同意转租",
+                                                            true,
+                                                        )
+                                                    }
+                                                    "construction_priority" => {
+                                                        let (nm, ny) = if m + 6 > 12 { (m + 6 - 12, y + 2) } else { (m + 6, y + 1) };
+                                                        (
+                                                            format!("{:04}-{:02}-{:02}", ny, nm, d),
+                                                            "建工司法解释(一)第41条 · 优先受偿权18个月为法定除斥期间，不可中断，逾期权利自始消灭",
+                                                            true,
+                                                        )
+                                                    }
+                                                    "appeal_civil" => (
+                                                        format!("{:04}-{:02}-{:02}", y, m, if d + 15 > 30 { 30 } else { d + 15 }),
+                                                        "《民事诉讼法》第171条 · 判决书送达后15日内须向上级法院递交上诉状，逾期判决生效",
+                                                        true,
+                                                    ),
+                                                    _ => (
+                                                        format!("{:04}-{:02}-{:02}", y + 3, m, d),
+                                                        "《民法典》第188/195条 · 普通诉讼时效3年，可通过书面催告函或微信对账发生法定中断重新计算",
+                                                        false,
+                                                    ),
+                                                }
+                                            } else {
+                                                ("待输入合法日期".to_string(), "请选择或输入 YYYY-MM-DD", false)
+                                            };
+
+                                            view! {
+                                                <div style="background: #ffffff; border: 1px solid #e8e8e8; border-radius: 6px; padding: 8px 10px; font-size: 11px; line-height: 1.6;">
+                                                    <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed #f0f0f0; padding-bottom: 3px;">
+                                                        <span style="color: #595959;">"法定届满截止日:"</span>
+                                                        <b style="color: #cf1322; font-size: 12px;">{expiry_str}</b>
+                                                    </div>
+                                                    <div style="margin-top: 4px; padding: 4px 6px; border-radius: 4px; font-size: 10px; line-height: 1.5;"
+                                                        style:background=if is_peremptory { "#fffbe6" } else { "#f0f5ff" }
+                                                        style:color=if is_peremptory { "#d46b08" } else { "#1d39c4" }
+                                                        style:border=if is_peremptory { "1px solid #ffe58f" } else { "1px solid #adc6ff" }
+                                                    >
+                                                        {if is_peremptory { "⚠️ [法定不变除斥期间] " } else { "💡 [可中断诉讼时效] " }}
+                                                        {law_tip}
+                                                    </div>
+                                                </div>
+                                            }
+                                        }}
                                     </div>
 
                                     // ---------- 诉讼文书一键导出 ----------
