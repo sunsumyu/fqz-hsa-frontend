@@ -471,6 +471,49 @@ pub async fn get_usage_stats() -> Result<UsageStatsResponse, String> {
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct EvalAggregateMetrics {
+    pub total_cases: u32,
+    pub passed_cases: u32,
+    pub task_completion_rate: f64,
+    pub tool_calls_total: u32,
+    pub tool_first_pass_rate: Option<f64>,
+    pub tool_final_success_rate: Option<f64>,
+    pub tool_heal_rate: Option<f64>,
+    pub e2e_avg_ms: f64,
+    pub hallucination_rate: f64,
+    pub numeric_hallucination_rate: f64,
+    pub citation_hallucination_rate: f64,
+    pub total_tokens: u64,
+    pub total_cost_usd: f64,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct EvalRunSummaryItem {
+    pub run_id: String,
+    pub suite_name: String,
+    pub mode: String,
+    pub dataset_path: String,
+    pub created_at: String,
+    pub gate_passed: bool,
+    pub summary: EvalAggregateMetrics,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct EvalRunsData {
+    pub runs: Vec<EvalRunSummaryItem>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct EvalRunsResponse {
+    pub ok: bool,
+    pub data: EvalRunsData,
+}
+
+pub async fn get_eval_runs(limit: usize) -> Result<EvalRunsResponse, String> {
+    get(&format!("/api/eval/runs?limit={}", limit)).await
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct SimpleOkMessageResponse {
     pub ok: bool,
     pub message: String,
@@ -794,4 +837,28 @@ pub async fn delete_session(session_id: &str) -> Result<(), String> {
         )));
     }
     Ok(())
+}
+
+// ==================== 引文溯源详情 API (/agent/citations/{id}) ====================
+
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
+#[serde(default)]
+pub struct CitationDetail {
+    pub citation_id: String,
+    pub source_type: String,
+    pub source_doc: String,
+    pub section_path: String,
+    pub page_num: Option<u32>,
+    pub law_title: String,
+    pub article_num: String,
+    pub snippet: String,
+    pub content_hash: String,
+    pub page_context: Option<String>,
+}
+
+/// 按 citation_id 拉取完整法规/文档引文原文摘录与页上下文
+pub async fn get_citation_detail(citation_id: &str) -> Result<CitationDetail, String> {
+    let url = format!("/agent/citations/{}", citation_id);
+    let env: ApiEnvelope<CitationDetail> = get(&url).await?;
+    env.data.ok_or_else(|| "未找到该引文溯源记录".to_string())
 }

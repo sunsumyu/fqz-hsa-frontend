@@ -1,66 +1,67 @@
 use leptos::*;
 use leptos_router::A;
+use crate::api::client::{get_eval_runs, get_usage_stats, EvalRunSummaryItem, UsageStatsData};
+use crate::utils::format::format_tokens;
+
+fn format_timestamp_display(ts: &str) -> String {
+    let cleaned = ts.replace('T', " ");
+    if cleaned.len() >= 19 {
+        format!("更新于: {}", &cleaned[..19])
+    } else if !cleaned.is_empty() {
+        format!("更新于: {}", cleaned)
+    } else {
+        "更新于: --".to_string()
+    }
+}
+
+fn radar_polygon_points(scores: &[f64], cx: f64, cy: f64, max_r: f64) -> String {
+    let mut points = String::new();
+    let count = scores.len().max(1);
+    for (i, score) in scores.iter().enumerate() {
+        let angle = (i as f64) * (2.0 * std::f64::consts::PI / (count as f64)) - std::f64::consts::FRAC_PI_2;
+        let clamped = score.clamp(0.0, 1.0);
+        let r = max_r * clamped;
+        let x = cx + r * angle.cos();
+        let y = cy + r * angle.sin();
+        points.push_str(&format!("{:.1},{:.1} ", x, y));
+    }
+    points
+}
+
+fn radar_grid_polygon(count: usize, level: f64, cx: f64, cy: f64, max_r: f64) -> String {
+    let mut points = String::new();
+    let n = count.max(3);
+    for i in 0..n {
+        let angle = (i as f64) * (2.0 * std::f64::consts::PI / (n as f64)) - std::f64::consts::FRAC_PI_2;
+        let r = max_r * level;
+        let x = cx + r * angle.cos();
+        let y = cy + r * angle.sin();
+        points.push_str(&format!("{:.1},{:.1} ", x, y));
+    }
+    points
+}
 
 #[component]
 pub fn AuditDashboardPage() -> impl IntoView {
-    // Standard mock metrics
-    let total_savings = "92.4%";
-    let avg_latency = "18.5s";
-    let total_tokens = "124,582";
-    let total_cost = "$0.12";
-    let last_updated = "更新于: 2026-06-21 02:28";
+    let (refresh_trigger, set_refresh_trigger) = create_signal(0usize);
+    let stats_res = create_resource(
+        move || refresh_trigger.get(),
+        |_| async { get_usage_stats().await },
+    );
+    let eval_res = create_resource(
+        move || refresh_trigger.get(),
+        |_| async { get_eval_runs(1).await },
+    );
 
-    // Chart 1: Latency breakdown data
-    let cases = vec!["QA-01", "QA-02", "QA-03", "QA-04", "QA-05", "QA-06"];
-    let planner_data = vec![2.1, 3.2, 2.5, 4.1, 1.8, 4.5];
-    let coder_data = vec![8.5, 12.1, 7.8, 15.2, 6.4, 10.2];
-    let reporter_data = vec![1.2, 2.4, 1.5, 2.1, 1.1, 2.0];
-
-    // Compute max stacked sum to scale SVG height
-    let mut max_sum = 0.0f64;
-    for i in 0..6 {
-        let sum = planner_data[i] + coder_data[i] + reporter_data[i];
-        if sum > max_sum {
-            max_sum = sum;
+    let poll_interval = set_interval_with_handle(
+        move || set_refresh_trigger.update(|n| *n += 1),
+        std::time::Duration::from_secs(20),
+    );
+    on_cleanup(move || {
+        if let Ok(handle) = poll_interval {
+            handle.clear();
         }
-    }
-    let chart_height = 150.0;
-    let scale_y = if max_sum > 0.0 { chart_height / (max_sum * 1.1) } else { 1.0 };
-
-    // Chart 2: Radar chart data (7 dimensions, score out of 10)
-    let radar_labels = vec!["Success", "Recall", "Precision", "Faithful", "Relevance", "Profess.", "Interpret"];
-    let radar_scores = vec![9.5, 8.8, 9.2, 9.8, 9.4, 9.0, 9.5];
-    let radar_cx = 150.0;
-    let radar_cy = 150.0;
-    let radar_max_r = 100.0;
-
-    // Helper to calculate SVG points for radar polygon
-    let get_radar_points = move || {
-        let mut points = String::new();
-        let count = radar_scores.len();
-        for i in 0..count {
-            let angle = (i as f64) * (2.0 * std::f64::consts::PI / (count as f64)) - std::f64::consts::FRAC_PI_2;
-            let r = radar_max_r * (radar_scores[i] / 10.0);
-            let x = radar_cx + r * angle.cos();
-            let y = radar_cy + r * angle.sin();
-            points.push_str(&format!("{:.1},{:.1} ", x, y));
-        }
-        points
-    };
-
-    // Calculate background radar grid circles or polygons
-    let get_grid_polygon = move |level: f64| {
-        let mut points = String::new();
-        let count = 7;
-        for i in 0..count {
-            let angle = (i as f64) * (2.0 * std::f64::consts::PI / (count as f64)) - std::f64::consts::FRAC_PI_2;
-            let r = radar_max_r * level;
-            let x = radar_cx + r * angle.cos();
-            let y = radar_cy + r * angle.sin();
-            points.push_str(&format!("{:.1},{:.1} ", x, y));
-        }
-        points
-    };
+    });
 
     view! {
         <div class="audit-dashboard-container">
@@ -152,188 +153,231 @@ pub fn AuditDashboardPage() -> impl IntoView {
 
             <div class="header">
                 <h1 style="margin: 0;">"性能监控看板 "<span style="font-size: 0.5em; color: #94a3b8;">"v2.0 Industrial"</span></h1>
-                <div id="last-updated">{last_updated}</div>
-            </div>
-
-            
-            <div class="stats-grid">
-                <div class="card">
-                    <div class="card-title">"上下文节省率 (Ctx Savings)"</div>
-                    <div class="card-value" id="total-savings">{total_savings}</div>
-                    <div style="color: #22c55e; font-size: 0.8rem; margin-top: 5px;">"↑ 12.5% vs Q2"</div>
-                </div>
-                <div class="card">
-                    <div class="card-title">"平均响应耗时 (Avg Latency)"</div>
-                    <div class="card-value" id="avg-latency">{avg_latency}</div>
-                    <div style="color: #f59e0b; font-size: 0.8rem; margin-top: 5px;">"稳定 (±0.2s)"</div>
-                </div>
-                <div class="card">
-                    <div class="card-title">"Token 消耗总计 (Total Tokens)"</div>
-                    <div class="card-value" id="total-tokens">{total_tokens}</div>
-                </div>
-                <div class="card">
-                    <div class="card-title">"预估审计成本 (Est. Cost)"</div>
-                    <div class="card-value" id="total-cost">{total_cost}</div>
-                </div>
-            </div>
-
-            
-            <div class="chart-container">
-                <div class="card">
-                    <h3 style="margin-top:0;">"📈 审计耗时分布 (Latency Breakdown)"</h3>
-                    
-                    
-                    <div style="width: 100%; height: 260px; padding-top: 20px;">
-                        <svg viewBox="0 0 600 220" style="width:100%; height:100%;">
-                            
-                            <line x1="50" y1="20" x2="550" y2="20" stroke="#334155" stroke-dasharray="4"/>
-                            <line x1="50" y1="70" x2="550" y2="70" stroke="#334155" stroke-dasharray="4"/>
-                            <line x1="50" y1="120" x2="550" y2="120" stroke="#334155" stroke-dasharray="4"/>
-                            <line x1="50" y1="170" x2="550" y2="170" stroke="#334155" stroke-dasharray="4"/>
-                            
-                            
-                            <line x1="50" y1="170" x2="550" y2="170" stroke="#475569" stroke-width="2"/>
-                            
-                            
-                            {cases.into_iter().enumerate().map(|(i, name)| {
-                                let p = planner_data[i];
-                                let c = coder_data[i];
-                                let r = reporter_data[i];
-                                
-                                let p_h = p * scale_y;
-                                let c_h = c * scale_y;
-                                let r_h = r * scale_y;
-                                
-                                let x = 80 + i * 80;
-                                let bar_width = 36;
-                                
-                                // Stack coordinates
-                                let p_y = 170.0 - p_h;
-                                let c_y = p_y - c_h;
-                                let r_y = c_y - r_h;
-                                
-                                view! {
-                                    <g>
-                                        
-                                        <rect x=x y=p_y width=bar_width height=p_h fill="#38bdf8"/>
-                                        
-                                        <rect x=x y=c_y width=bar_width height=c_h fill="#818cf8"/>
-                                        
-                                        <rect x=x y=r_y width=bar_width height=r_h fill="#c084fc"/>
-                                        
-                                        
-                                        <text x=(x + bar_width / 2) y="190" fill="#94a3b8" font-size="12" text-anchor="middle">{name}</text>
-                                    </g>
-                                }
-                            }).collect_view()}
-                            
-                            
-                            <g transform="translate(100, 210)">
-                                <rect x="0" y="0" width="12" height="12" fill="#38bdf8"/>
-                                <text x="18" y="10" fill="#f8fafc" font-size="11">"Planner"</text>
-                                
-                                <rect x="120" y="0" width="12" height="12" fill="#818cf8"/>
-                                <text x="138" y="10" fill="#f8fafc" font-size="11">"Coder"</text>
-                                
-                                <rect x="240" y="0" width="12" height="12" fill="#c084fc"/>
-                                <text x="258" y="10" fill="#f8fafc" font-size="11">"Reporter"</text>
-                            </g>
-                        </svg>
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <div id="last-updated" style="color: #94a3b8; font-size: 0.9rem;">
+                        {move || match stats_res.get() {
+                            Some(Ok(resp)) => format_timestamp_display(&resp.data.timestamp),
+                            Some(Err(_)) => "更新于: 获取失败".to_string(),
+                            None => "更新于: 加载中...".to_string(),
+                        }}
                     </div>
+                    <button
+                        type="button"
+                        on:click=move |_| set_refresh_trigger.update(|n| *n += 1)
+                        style="background: #1e293b; color: #38bdf8; border: 1px solid #334155; padding: 6px 12px; border-radius: 6px; font-size: 0.85rem; cursor: pointer;"
+                    >
+                        "刷新"
+                    </button>
                 </div>
+            </div>
 
-                <div class="card" style="display:flex; flex-direction:column; align-items:center;">
-                    <h3 style="margin-top:0; align-self: flex-start;">"💊 维度评分分布"</h3>
-                    
-                    
-                    <div style="width: 100%; max-width: 300px; height: 300px;">
-                        <svg viewBox="0 0 300 300" style="width:100%; height:100%;">
-                            
-                            <polygon points=get_grid_polygon(1.0) fill="none" stroke="#334155" stroke-width="1"/>
-                            <polygon points=get_grid_polygon(0.8) fill="none" stroke="#1e293b" stroke-dasharray="2"/>
-                            <polygon points=get_grid_polygon(0.6) fill="none" stroke="#1e293b" stroke-dasharray="2"/>
-                            <polygon points=get_grid_polygon(0.4) fill="none" stroke="#1e293b" stroke-dasharray="2"/>
-                            <polygon points=get_grid_polygon(0.2) fill="none" stroke="#1e293b" stroke-dasharray="2"/>
-                            
-                            
-                            {radar_labels.clone().into_iter().enumerate().map(|(i, label)| {
-                                let angle = (i as f64) * (2.0 * std::f64::consts::PI / 7.0) - std::f64::consts::FRAC_PI_2;
-                                let x2 = radar_cx + radar_max_r * angle.cos();
-                                let y2 = radar_cy + radar_max_r * angle.sin();
-                                
-                                // Text placement offset
-                                let offset_x = angle.cos() * 18.0;
-                                let offset_y = angle.sin() * 10.0;
-                                let text_anchor = if angle.cos() > 0.1 {
-                                    "start"
-                                } else if angle.cos() < -0.1 {
-                                    "end"
-                                } else {
-                                    "middle"
-                                };
-                                
-                                view! {
-                                    <g>
-                                        <line x1=radar_cx y1=radar_cy x2=x2 y2=y2 stroke="#334155"/>
-                                        <text 
-                                            x=(x2 + offset_x) 
-                                            y=(y2 + offset_y + 4.0) 
-                                            fill="#f8fafc" 
-                                            font-size="10" 
-                                            text-anchor=text_anchor
-                                        >
-                                            {label}
-                                        </text>
-                                    </g>
-                                }
-                            }).collect_view()}
-                            
-                            
-                            <polygon 
-                                points=get_radar_points() 
-                                fill="rgba(56, 189, 248, 0.2)" 
-                                stroke="#38bdf8" 
-                                stroke-width="2"
-                            />
-                        </svg>
+            {move || match stats_res.get() {
+                None => view! {
+                    <div class="card" style="margin-top: 30px; text-align: center; color: #94a3b8;">
+                        "正在加载实时监控指标..."
                     </div>
-                </div>
-            </div>
+                }.into_view(),
+                Some(Err(err)) => view! {
+                    <div class="card" style="margin-top: 30px; color: #fca5a5; border: 1px solid #7f1d1d;">
+                        {"实时指标拉取失败: "}{err}
+                    </div>
+                }.into_view(),
+                Some(Ok(resp)) => {
+                    let data: UsageStatsData = resp.data;
+                    let total_all_tokens: u64 = data.nodes.iter().map(|n| n.total_tokens).sum();
+                    let lat_samples: Vec<u32> = data.nodes.iter().filter(|n| n.avg_latency_ms > 0).map(|n| n.avg_latency_ms).collect();
+                    let avg_latency_display = if lat_samples.is_empty() {
+                        "0.00s".to_string()
+                    } else {
+                        let mean_ms = lat_samples.iter().map(|&v| v as f64).sum::<f64>() / (lat_samples.len() as f64);
+                        format!("{:.2}s", mean_ms / 1000.0)
+                    };
+                    let total_nodes = data.nodes.len();
+                    let active_nodes = data.active_nodes;
+                    let blacklisted_nodes = data.blacklisted_nodes;
+                    let total_daily_tokens = data.total_daily_tokens;
+                    let total_cost_str = format!("${:.4}", data.total_daily_cost_usd);
+                    let today_str = data.today.clone();
 
-            
-            <div class="card" style="margin-top: 30px;">
-                <h3>"📋 详细审计 Case 追踪 (Case Trace)"</h3>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>"Case ID"</th>
-                            <th>"任务状态"</th>
-                            <th>"耗时 (s)"</th>
-                            <th>"Token 数"</th>
-                            <th>"节省率"</th>
-                            <th>"节点占比 (P/C/R/J)"</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>"QA-01"</td>
-                            <td><span class="badge badge-success">"COMPLETED"</span></td>
-                            <td>"15.2"</td>
-                            <td>"8,452"</td>
-                            <td>"94.2%"</td>
-                            <td>"2.1 | 8.5 | 1.2 | 3.4"</td>
-                        </tr>
-                        <tr>
-                            <td>"QA-06"</td>
-                            <td><span class="badge badge-success">"COMPLETED"</span></td>
-                            <td>"22.1"</td>
-                            <td>"12,140"</td>
-                            <td>"91.8%"</td>
-                            <td>"4.5 | 10.2 | 2.0 | 5.4"</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+                    let mut chart_nodes = data.nodes.clone();
+                    chart_nodes.sort_by(|a, b| b.total_tokens.cmp(&a.total_tokens));
+                    let top_nodes: Vec<_> = chart_nodes.iter().take(6).cloned().collect();
+                    let max_lat_ms = top_nodes.iter().map(|n| n.avg_latency_ms).max().unwrap_or(1000).max(100) as f64;
+
+                    view! {
+                        <>
+                        <div class="stats-grid">
+                            <div class="card">
+                                <div class="card-title">"活跃算力节点 (Active Nodes)"</div>
+                                <div class="card-value" id="active-nodes">{format!("{} / {}", active_nodes, total_nodes)}</div>
+                                <div style="color: #94a3b8; font-size: 0.8rem; margin-top: 5px;">{format!("黑名单熔断: {} 个", blacklisted_nodes)}</div>
+                            </div>
+                            <div class="card">
+                                <div class="card-title">"平均响应耗时 (Avg Latency)"</div>
+                                <div class="card-value" id="avg-latency">{avg_latency_display}</div>
+                                <div style="color: #38bdf8; font-size: 0.8rem; margin-top: 5px;">"实时滑动窗口统计"</div>
+                            </div>
+                            <div class="card">
+                                <div class="card-title">"Token 消耗总计 (Total Tokens)"</div>
+                                <div class="card-value" id="total-tokens">{format_tokens(total_all_tokens)}</div>
+                                <div style="color: #94a3b8; font-size: 0.8rem; margin-top: 5px;">{format!("今日消耗: {}", format_tokens(total_daily_tokens))}</div>
+                            </div>
+                            <div class="card">
+                                <div class="card-title">"今日预估成本 (Est. Cost)"</div>
+                                <div class="card-value" id="total-cost">{total_cost_str}</div>
+                                <div style="color: #94a3b8; font-size: 0.8rem; margin-top: 5px;">{format!("统计日期: {}", today_str)}</div>
+                            </div>
+                        </div>
+
+                        <div class="chart-container">
+                            <div class="card">
+                                <h3 style="margin-top:0;">"📈 算力节点平均响应耗时分布 (ms)"</h3>
+                                <div style="width: 100%; height: 260px; padding-top: 20px;">
+                                    <svg viewBox="0 0 600 220" style="width:100%; height:100%;">
+                                        <line x1="50" y1="20" x2="550" y2="20" stroke="#334155" stroke-dasharray="4"/>
+                                        <line x1="50" y1="70" x2="550" y2="70" stroke="#334155" stroke-dasharray="4"/>
+                                        <line x1="50" y1="120" x2="550" y2="120" stroke="#334155" stroke-dasharray="4"/>
+                                        <line x1="50" y1="170" x2="550" y2="170" stroke="#475569" stroke-width="2"/>
+                                        {top_nodes.into_iter().enumerate().map(|(i, node)| {
+                                            let bar_h = ((node.avg_latency_ms as f64) / max_lat_ms) * 140.0;
+                                            let x = 75 + i * 82;
+                                            let bar_width = 40;
+                                            let y = 170.0 - bar_h;
+                                            let short_name = if node.id.len() > 10 {
+                                                format!("{}…", &node.id[..9])
+                                            } else {
+                                                node.id.clone()
+                                            };
+                                            let lat_label = format!("{}ms", node.avg_latency_ms);
+                                            view! {
+                                                <g>
+                                                    <rect x=x y=y width=bar_width height=bar_h fill="#38bdf8" rx="4"/>
+                                                    <text x=x + bar_width / 2 y=y - 6.0 fill="#cbd5e1" font-size="10" text-anchor="middle">{lat_label}</text>
+                                                    <text x=x + bar_width / 2 y="190" fill="#94a3b8" font-size="10" text-anchor="middle">{short_name}</text>
+                                                </g>
+                                            }
+                                        }).collect_view()}
+                                    </svg>
+                                </div>
+                            </div>
+
+                            <div class="card" style="display:flex; flex-direction:column; align-items:center;">
+                                {move || {
+                                    let latest_run: Option<EvalRunSummaryItem> = match eval_res.get() {
+                                        Some(Ok(resp)) if resp.ok => resp.data.runs.into_iter().next(),
+                                        _ => None,
+                                    };
+                                    match latest_run {
+                                        Some(run) => {
+                                            let s = &run.summary;
+                                            let completion = s.task_completion_rate.clamp(0.0, 1.0);
+                                            let tool_rate = s.tool_final_success_rate.unwrap_or(0.0).clamp(0.0, 1.0);
+                                            let citation_faith = (1.0 - s.citation_hallucination_rate).clamp(0.0, 1.0);
+                                            let numeric_acc = (1.0 - s.numeric_hallucination_rate).clamp(0.0, 1.0);
+                                            let hallucination_free = (1.0 - s.hallucination_rate).clamp(0.0, 1.0);
+                                            let dims = vec![
+                                                ("Completion", completion),
+                                                ("Tool Pass", tool_rate),
+                                                ("Citation", citation_faith),
+                                                ("Numeric", numeric_acc),
+                                                ("Faithful", hallucination_free),
+                                            ];
+                                            let scores: Vec<f64> = dims.iter().map(|(_, v)| *v).collect();
+                                            let cx = 180.0;
+                                            let cy = 155.0;
+                                            let max_r = 88.0;
+                                            let poly_points = radar_polygon_points(&scores, cx, cy, max_r);
+                                            let gate_color = if run.gate_passed { "#10b981" } else { "#f59e0b" };
+                                            let gate_text = if run.gate_passed { "GATE PASSED" } else { "GATE FAILED" };
+                                            let meta_text = format!(
+                                                "{} · {}/{} 通过 · {}",
+                                                run.suite_name,
+                                                s.passed_cases,
+                                                s.total_cases,
+                                                run.created_at.replace('T', " ").chars().take(19).collect::<String>()
+                                            );
+                                            view! {
+                                                <div style="width:100%; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                                                    <h3 style="margin:0;">"🎯 质量基准维度 (Eval)"</h3>
+                                                    <span style=format!("font-size:0.75rem; font-weight:700; color:{};", gate_color)>{gate_text}</span>
+                                                </div>
+                                                <div style="width: 100%; max-width: 360px; height: 270px;">
+                                                    <svg viewBox="0 0 360 300" style="width:100%; height:100%;">
+                                                        <polygon points=radar_grid_polygon(5, 1.0, cx, cy, max_r) fill="none" stroke="#334155" stroke-width="1"/>
+                                                        <polygon points=radar_grid_polygon(5, 0.8, cx, cy, max_r) fill="none" stroke="#1e293b" stroke-dasharray="2"/>
+                                                        <polygon points=radar_grid_polygon(5, 0.6, cx, cy, max_r) fill="none" stroke="#1e293b" stroke-dasharray="2"/>
+                                                        <polygon points=radar_grid_polygon(5, 0.4, cx, cy, max_r) fill="none" stroke="#1e293b" stroke-dasharray="2"/>
+                                                        <polygon points=radar_grid_polygon(5, 0.2, cx, cy, max_r) fill="none" stroke="#1e293b" stroke-dasharray="2"/>
+                                                        {dims.into_iter().enumerate().map(|(i, (label, val))| {
+                                                            let angle = (i as f64) * (2.0 * std::f64::consts::PI / 5.0) - std::f64::consts::FRAC_PI_2;
+                                                            let x2 = cx + max_r * angle.cos();
+                                                            let y2 = cy + max_r * angle.sin();
+                                                            let offset_x = angle.cos() * 16.0;
+                                                            let offset_y = angle.sin() * 14.0;
+                                                            let text_anchor = if angle.cos() > 0.1 { "start" } else if angle.cos() < -0.1 { "end" } else { "middle" };
+                                                            let text_label = format!("{} {:.0}%", label, val * 100.0);
+                                                            view! {
+                                                                <g>
+                                                                    <line x1=cx y1=cy x2=x2 y2=y2 stroke="#334155"/>
+                                                                    <text x=x2 + offset_x y=y2 + offset_y + 4.0 fill="#f8fafc" font-size="10" text-anchor=text_anchor>{text_label}</text>
+                                                                </g>
+                                                            }
+                                                        }).collect_view()}
+                                                        <polygon points=poly_points fill="rgba(56, 189, 248, 0.2)" stroke="#38bdf8" stroke-width="2"/>
+                                                    </svg>
+                                                </div>
+                                                <div style="color:#94a3b8; font-size:0.78rem; text-align:center;">{meta_text}</div>
+                                            }.into_view()
+                                        }
+                                        None => {
+                                            view! {
+                                                <h3 style="margin-top:0; align-self: flex-start;">"🎯 质量基准维度 (Eval)"</h3>
+                                                <div style="flex:1; display:flex; align-items:center; justify-content:center; color:#94a3b8; font-size:0.9rem; text-align:center; padding:40px 16px;">
+                                                    "暂无持久化评测记录（可通过评测工作台或 CI 门禁生成）"
+                                                </div>
+                                            }.into_view()
+                                        }
+                                    }
+                                }}
+                            </div>
+                        </div>
+
+                        <div class="card" style="margin-top: 30px;">
+                            <h3>"📋 算力节点实时消耗明细 (Live Nodes)"</h3>
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>"节点 ID"</th>
+                                        <th>"供应商"</th>
+                                        <th>"状态"</th>
+                                        <th>"平均耗时 (ms)"</th>
+                                        <th>"今日 / 累计 Token"</th>
+                                        <th>"健康分 / 今日成本"</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {chart_nodes.into_iter().map(|node| {
+                                        let badge_class = if node.status == "BLACKLISTED" { "badge badge-warning" } else { "badge badge-success" };
+                                        let token_str = format!("{} / {}", format_tokens(node.daily_tokens), format_tokens(node.total_tokens));
+                                        let health_cost = format!("{}% | ${:.4}", node.stability, node.cost_usd);
+                                        view! {
+                                            <tr>
+                                                <td>{node.id}</td>
+                                                <td>{node.provider}</td>
+                                                <td><span class=badge_class>{node.status}</span></td>
+                                                <td>{node.avg_latency_ms}</td>
+                                                <td>{token_str}</td>
+                                                <td>{health_cost}</td>
+                                            </tr>
+                                        }
+                                    }).collect_view()}
+                                </tbody>
+                            </table>
+                        </div>
+                        </>
+                    }.into_view()
+                }
+            }}
         </div>
     }
 }
