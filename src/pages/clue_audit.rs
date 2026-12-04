@@ -2,7 +2,7 @@ use leptos::*;
 use leptos_router::*;
 use crate::components::data_table::{DataTable, TableColumn};
 use crate::components::modal::Modal;
-use crate::api::models::{InspectionTask, PageVO, InspectionTasksReq, WrapperResponse, PageResult, InspPrecheckReq};
+use crate::api::models::{InspectionTask, PageVO, InspectionTasksReq, InspPrecheckReq};
 use crate::api::constants::PunishStatus;
 
 #[component]
@@ -26,9 +26,9 @@ pub fn ClueAuditPage() -> impl IntoView {
                 page_num: 1,
                 page_size: 10,
             };
-            crate::api::client::post::<_, WrapperResponse<PageResult<InspectionTask>>>("/insp/tasks/page", &req)
+            crate::api::client::get_inspection_tasks_page(&req)
                 .await
-                .map(|resp| resp.data.map(|d| d.data).unwrap_or_default())
+                .map(|p| p.data)
                 .unwrap_or_default()
         }
     );
@@ -49,14 +49,14 @@ pub fn ClueAuditPage() -> impl IntoView {
         };
 
         spawn_local(async move {
-            match crate::api::client::post::<_, WrapperResponse<bool>>("/insp/tasks/precheck", &req).await {
+            match crate::api::client::submit_task_precheck(&req).await {
                 Ok(_) => {
-                    let _ = window().alert_with_message("提交成功！");
+                    crate::components::toast::toast_success("提交成功！");
                     set_show_filing_modal.set(false);
                     task_resource.refetch();
                 }
                 Err(e) => {
-                    let _ = window().alert_with_message(&format!("操作失败: {}", e));
+                    crate::components::toast::toast_error(format!("操作失败: {}", e));
                 }
             }
         });
@@ -94,7 +94,7 @@ pub fn ClueAuditPage() -> impl IntoView {
                     let navigate = use_navigate();
                     navigate(&format!("/document-edit/{}", id), Default::default());
                 } else {
-                    let _ = window().alert_with_message("请先选择一条任务。");
+                    crate::components::toast::toast_error("请先选择一条任务。");
                 }
             }
         >

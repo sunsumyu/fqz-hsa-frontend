@@ -1,7 +1,85 @@
 use leptos::*;
 use leptos_router::use_navigate;
+use serde::{Deserialize, Serialize};
 use crate::api::models::{InspectionTasksNoteAttrListVO, InspectionTasksNoteAttrValVO, WrapperResponse, InspectionTasksNotePunishSubmitReq};
 use std::collections::HashMap;
+
+/// 动态表格矩阵值对象 (Grid Table Data Value Object)
+/// 解决基本类型偏执坏味道，将散落的字符串前缀匹配收拢为强类型二维矩阵
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GridTableData {
+    pub rows: Vec<Vec<String>>,
+}
+
+impl GridTableData {
+    pub fn new(rows: Vec<Vec<String>>) -> Self {
+        Self { rows }
+    }
+
+    /// 从扁平的表单映射表 (如 "evidenceList[0][1]") 构建矩阵
+    pub fn from_flat_map(attr_name: &str, map: &HashMap<String, String>) -> Self {
+        let prefix = format!("{}[", attr_name);
+        let mut rows_found = std::collections::BTreeMap::<usize, std::collections::BTreeMap<usize, String>>::new();
+
+        for (k, v) in map {
+            if k.starts_with(&prefix) {
+                let parts: Vec<&str> = k.split(|c| c == '[' || c == ']').filter(|s| !s.is_empty()).collect();
+                if parts.len() == 3 {
+                    if let (Ok(row_idx), Ok(col_idx)) = (parts[1].parse::<usize>(), parts[2].parse::<usize>()) {
+                        rows_found.entry(row_idx).or_default().insert(col_idx, v.clone());
+                    }
+                }
+            }
+        }
+
+        let rows = rows_found
+            .into_values()
+            .map(|cols| cols.into_values().collect::<Vec<String>>())
+            .filter(|row| row.iter().any(|cell| !cell.trim().is_empty()))
+            .collect();
+
+        Self { rows }
+    }
+
+    /// 序列化为后端约定的 JSON 字符串
+    pub fn to_json(&self) -> String {
+        serde_json::to_string(&self.rows).unwrap_or_else(|_| "[]".to_string())
+    }
+
+    /// 判断是否有实际录入内容
+    pub fn is_empty(&self) -> bool {
+        self.rows.is_empty() || self.rows.iter().all(|r| r.iter().all(|c| c.trim().is_empty()))
+    }
+}
+
+/// 文书字段策略枚举 (Field Type Strategy Pattern)
+/// 消除 match field_type 魔法数字分支坏味道，符合开闭原则
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FieldTypeStrategy {
+    Text,           // 1: 单行文本
+    RichText,       // 2: 多行富文本 (full-width)
+    Date,           // 3: 日期选择框
+    BooleanRadio,   // 4: 是否单选 (1/0)
+    GridTable,      // 6: 动态网格表格 (full-width)
+    Unknown(i32),   // 扩展保留
+}
+
+impl FieldTypeStrategy {
+    pub fn from_type_code(code: Option<i32>) -> Self {
+        match code.unwrap_or(1) {
+            1 => Self::Text,
+            2 => Self::RichText,
+            3 => Self::Date,
+            4 => Self::BooleanRadio,
+            6 => Self::GridTable,
+            other => Self::Unknown(other),
+        }
+    }
+
+    pub fn is_full_width(&self) -> bool {
+        matches!(self, Self::RichText | Self::GridTable)
+    }
+}
 
 #[component]
 pub fn TemplateEditor(
@@ -9,7 +87,6 @@ pub fn TemplateEditor(
     note_category: String,
     #[prop(optional)] on_save: Option<Callback<Vec<InspectionTasksNoteAttrValVO>>>,
 ) -> impl IntoView {
-    // In a real app, this would be a create_resource call
     let templates: Vec<InspectionTasksNoteAttrListVO> = serde_json::from_str(include_str!("../api/templates.json"))
         .unwrap_or_default();
     
@@ -29,35 +106,13 @@ pub fn TemplateEditor(
                 if let Some(template_map) = all_map.get(&tid) {
                     for attr in &curr.task_attr_list {
                         let attr_name = attr.field_attr.clone().unwrap_or_default();
+                        let strategy = FieldTypeStrategy::from_type_code(attr.field_type);
                         
-                        // If it's a table field (type 6), we aggregate all cells into a JSON string
-                        let val = if attr.field_type == Some(6) {
-                            let mut grid_data = Vec::new();
-                            // Scan for keys like "attr_name[row][col]"
-                            // This is a bit inefficient but necessary for a dynamic grid
-                            let prefix = format!("{}[", attr_name);
-                            let mut rows_found = std::collections::BTreeMap::new();
-                            
-                            for (k, v) in template_map {
-                                if k.starts_with(&prefix) {
-                                    // Parse "attr_name[row][col]"
-                                    let parts: Vec<&str> = k.split(|c| c == '[' || c == ']').filter(|s| !s.is_empty()).collect();
-                                    if parts.len() == 3 {
-                                        if let (Ok(row_idx), Ok(col_idx)) = (parts[1].parse::<usize>(), parts[2].parse::<usize>()) {
-                                            rows_found.entry(row_idx).or_insert_with(std::collections::BTreeMap::new).insert(col_idx, v.clone());
-                                        }
-                                    }
-                                }
+                        let val = match strategy {
+                            FieldTypeStrategy::GridTable => {
+                                GridTableData::from_flat_map(&attr_name, template_map).to_json()
                             }
-                            
-                            for (_r_idx, cols) in rows_found {
-                                let row_vec: Vec<String> = cols.into_values().collect();
-                                grid_data.push(row_vec);
-                            }
-                            
-                            serde_json::to_string(&grid_data).unwrap_or_default()
-                        } else {
-                            template_map.get(&attr_name).cloned().unwrap_or_default()
+                            _ => template_map.get(&attr_name).cloned().unwrap_or_default(),
                         };
 
                         reqs.push(InspectionTasksNoteAttrValVO {
@@ -84,18 +139,15 @@ pub fn TemplateEditor(
         if cur_index.get() < templates_sig.with(|t| t.len()) - 1 {
             set_cur_index.update(|i| *i += 1);
         } else {
-            // Signal the parent if on_save is provided
             let reqs = collect_current_data();
             if let Some(on_save_cb) = on_save {
                 on_save_cb.call(reqs);
                 return;
             }
 
-            // Otherwise, Final submission directly
             if let Some(curr) = current_template() {
-                // Validation before submission
                 if inspection_id == 0 {
-                    let _ = window().alert_with_message("无效的稽查任务ID(0)，请在台账重新选择任务。");
+                    crate::components::toast::toast_error("无效的稽查任务ID(0)，请在台账重新选择任务。");
                     return;
                 }
 
@@ -103,14 +155,18 @@ pub fn TemplateEditor(
                 for r in &reqs {
                     if r.required == Some(true) {
                         let val = r.field_value.as_deref().unwrap_or("");
-                        if val.is_empty() || val == "[]" {
+                        let is_empty = match FieldTypeStrategy::from_type_code(r.field_type) {
+                            FieldTypeStrategy::GridTable => val.is_empty() || val == "[]",
+                            _ => val.trim().is_empty(),
+                        };
+                        if is_empty {
                             missing_fields.push(r.field_name.clone().unwrap_or_else(|| "未知字段".to_string()));
                         }
                     }
                 }
 
                 if !missing_fields.is_empty() {
-                    let _ = window().alert_with_message(&format!("提交失败：以下必填项未填写: {}", missing_fields.join(", ")));
+                    crate::components::toast::toast_error(format!("提交失败：以下必填项未填写: {}", missing_fields.join(", ")));
                     return;
                 }
 
@@ -124,12 +180,12 @@ pub fn TemplateEditor(
                     match crate::api::client::post::<_, WrapperResponse<String>>("/insp/tempattrval/batch/add", &batch_req).await {
                         Ok(resp) => {
                             let msg = resp.data.unwrap_or_else(|| "提交成功".to_string());
-                            let _ = window().alert_with_message(&msg);
+                            crate::components::toast::toast_success(&msg);
                             let navigate = use_navigate();
                             navigate("/ledger", Default::default());
                         }
                         Err(e) => {
-                            let _ = window().alert_with_message(&format!("提交失败: {}", e));
+                            crate::components::toast::toast_error(format!("提交失败: {}", e));
                         }
                     }
                 });
@@ -214,17 +270,17 @@ where F: Fn(String, String) + Clone + 'static
             {fields.into_iter().map(|field| {
                 let name = field.field_name.unwrap_or_default();
                 let attr = field.field_attr.clone().unwrap_or_default();
-                let field_type = field.field_type.unwrap_or(1);
+                let strategy = FieldTypeStrategy::from_type_code(field.field_type);
                 let on_input = on_input.clone();
                 let attr_clone = attr.clone();
                 let values = values.clone();
 
                 view! {
-                    <div class="form-item" class:full-width=move || field_type == 2 || field_type == 6>
+                    <div class="form-item" class:full-width=move || strategy.is_full_width()>
                         <label>{name}</label>
                         <div class="input-content">
-                            {match field_type {
-                                2 => view! { 
+                            {match strategy {
+                                FieldTypeStrategy::RichText => view! { 
                                     <textarea 
                                         class="rich-textarea" 
                                         placeholder="请输入内容..."
@@ -232,17 +288,15 @@ where F: Fn(String, String) + Clone + 'static
                                         prop:value=move || values.with(|m| m.get(&attr).cloned().unwrap_or_default())
                                     ></textarea> 
                                 }.into_view(),
-                                3 => view! { 
+                                FieldTypeStrategy::Date => view! { 
                                     <input 
                                         class="rich-input" type="date" 
                                         on:input=move |ev| on_input(attr_clone.clone(), event_target_value(&ev))
                                         prop:value=move || values.with(|m| m.get(&attr).cloned().unwrap_or_default())
                                     /> 
                                 }.into_view(),
-                                4 => {
-                                    let _on_input_y = on_input.clone();
+                                FieldTypeStrategy::BooleanRadio => {
                                     let attr_y = attr_clone.clone();
-                                    let _on_input_n = on_input.clone();
                                     let attr_n = attr_clone.clone();
                                     view! { 
                                         <div class="radio-group" on:change=move |ev| on_input(attr_clone.clone(), event_target_value(&ev))>
@@ -251,7 +305,7 @@ where F: Fn(String, String) + Clone + 'static
                                         </div>
                                     }.into_view()
                                 },
-                                6 => {
+                                FieldTypeStrategy::GridTable => {
                                     let on_input_c = on_input.clone();
                                     let values_c = values.clone();
                                     view! { <TableField attr=attr_clone on_input=on_input_c values=values_c /> }.into_view()
@@ -346,5 +400,38 @@ where F: Fn(String, String) + Clone + 'static
                 "+ 新增一行"
             </button>
         </div>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_grid_table_data_from_flat_map() {
+        let mut map = HashMap::new();
+        map.insert("evidenceList[0][0]".to_string(), "住院病历".to_string());
+        map.insert("evidenceList[0][1]".to_string(), "书证".to_string());
+        map.insert("evidenceList[1][0]".to_string(), "收费清单".to_string());
+        map.insert("evidenceList[1][1]".to_string(), "电子数据".to_string());
+
+        let grid = GridTableData::from_flat_map("evidenceList", &map);
+        assert_eq!(grid.rows.len(), 2);
+        assert_eq!(grid.rows[0], vec!["住院病历", "书证"]);
+        assert_eq!(grid.rows[1], vec!["收费清单", "电子数据"]);
+        assert!(!grid.is_empty());
+        assert_eq!(grid.to_json(), r#"[["住院病历","书证"],["收费清单","电子数据"]]"#);
+    }
+
+    #[test]
+    fn test_field_type_strategy() {
+        assert_eq!(FieldTypeStrategy::from_type_code(Some(1)), FieldTypeStrategy::Text);
+        assert!(!FieldTypeStrategy::Text.is_full_width());
+
+        assert_eq!(FieldTypeStrategy::from_type_code(Some(2)), FieldTypeStrategy::RichText);
+        assert!(FieldTypeStrategy::RichText.is_full_width());
+
+        assert_eq!(FieldTypeStrategy::from_type_code(Some(6)), FieldTypeStrategy::GridTable);
+        assert!(FieldTypeStrategy::GridTable.is_full_width());
     }
 }

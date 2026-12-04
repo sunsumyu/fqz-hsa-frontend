@@ -1,6 +1,7 @@
 use leptos::*;
 use leptos_router::A;
-use crate::api::client::{get_usage_stats, reset_blacklists, UsageNode};
+use crate::api::client::{get_usage_stats, reset_blacklists};
+use crate::utils::format::format_tokens;
 
 #[component]
 pub fn TokenGovernancePage() -> impl IntoView {
@@ -460,15 +461,5 @@ pub fn TokenGovernancePage() -> impl IntoView {
                 }}
             </Transition>
         </div>
-    }
-}
-
-fn format_tokens(n: u64) -> String {
-    if n >= 1_000_000 {
-        format!("{:.1}M", n as f64 / 1_000_000.0)
-    } else if n >= 1_000 {
-        format!("{:.1}K", n as f64 / 1_000.0)
-    } else {
-        format!("{}", n)
     }
 }

@@ -1,6 +1,7 @@
 use leptos::*;
 mod api;
 mod components;
+mod utils;
 pub mod pages;
 mod app;
 use crate::app::*;

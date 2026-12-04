@@ -53,6 +53,11 @@ pub fn reset_session_id() -> String {
     storage_api::reset_session_id()
 }
 
+/// 显式切换当前活跃 session ID（用于从历史列表切换会话）
+pub fn set_session_id(id: &str) {
+    storage_api::set_session_id(id);
+}
+
 pub fn get_current_tenant_id() -> String {
     storage_api::get_tenant_id()
 }
@@ -220,7 +225,7 @@ pub async fn post_chat_stream(
     Ok(stream)
 }
 
-/// [Legal Agent] 指定会话 ID 的流式对话（法律辩法页面使用独立会话，避免与稽核助手历史混淆）
+/// [Legal Agent] 指定会话 ID 的流式对话（法律辩护页面使用独立会话，避免与稽核助手历史混淆）
 pub async fn post_chat_stream_with_session(
     message: &str,
     model_id: Option<String>,
@@ -717,4 +722,76 @@ pub async fn get_ledger_tasks_page(
 ) -> Result<PageResult<ViewInspTaskDTO>, String> {
     let resp: WrapperResponse<PageResult<ViewInspTaskDTO>> = post("/taskpunish/page", req).await?;
     resp.data.ok_or_else(|| "响应数据为空".to_string())
+}
+
+// ==================== 历史对话会话管理 API (/agent/sessions) ====================
+
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
+#[serde(default)]
+pub struct SessionSummary {
+    pub session_id: String,
+    pub title: String,
+    pub last_message_preview: String,
+    pub message_count: usize,
+    pub updated_at: String,
+    pub pinned: bool,
+    pub domain: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
+#[serde(default)]
+pub struct SessionListData {
+    pub items: Vec<SessionSummary>,
+    pub total: usize,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
+#[serde(default)]
+pub struct SessionDetailData {
+    pub session_id: String,
+    pub title: String,
+    pub messages: Vec<ChatMessage>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
+#[serde(default)]
+pub struct ApiEnvelope<T> {
+    pub ok: bool,
+    pub data: Option<T>,
+}
+
+/// 分页拉取当前租户的历史会话列表
+pub async fn list_sessions(domain: Option<&str>) -> Result<Vec<SessionSummary>, String> {
+    let url = match domain {
+        Some(d) if !d.is_empty() => format!("/agent/sessions?limit=50&domain={}", d),
+        _ => "/agent/sessions?limit=50".to_string(),
+    };
+    let env: ApiEnvelope<SessionListData> = get(&url).await?;
+    Ok(env.data.map(|d| d.items).unwrap_or_default())
+}
+
+/// 拉取指定会话的完整历史消息
+pub async fn get_session_messages(session_id: &str) -> Result<Vec<ChatMessage>, String> {
+    let url = format!("/agent/sessions/{}", session_id);
+    let env: ApiEnvelope<SessionDetailData> = get(&url).await?;
+    Ok(env.data.map(|d| d.messages).unwrap_or_default())
+}
+
+/// 删除指定历史会话
+pub async fn delete_session(session_id: &str) -> Result<(), String> {
+    let full_url = format!("{}/agent/sessions/{}", BASE_URL, session_id);
+    let tenant_id = storage_api::get_tenant_id();
+    let response = Request::delete(&full_url)
+        .header("X-Tenant-Id", &tenant_id)
+        .send()
+        .await
+        .map_err(|e| legacy_error(ApiError::from(e)))?;
+
+    if !response.ok() {
+        return Err(legacy_error(ApiError::Http(
+            response.status(),
+            format!("DELETE /agent/sessions/{} 失败", session_id),
+        )));
+    }
+    Ok(())
 }

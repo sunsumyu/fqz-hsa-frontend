@@ -1,164 +1,9 @@
 use leptos::*;
 use std::collections::VecDeque;
-use pulldown_cmark::{Parser, Options, html};
-
-fn render_markdown_basic(text: &str) -> String {
-    let mut options = Options::empty();
-    options.insert(Options::ENABLE_TABLES);
-    options.insert(Options::ENABLE_FOOTNOTES);
-    options.insert(Options::ENABLE_STRIKETHROUGH);
-    options.insert(Options::ENABLE_TASKLISTS);
-    let parser = Parser::new_ext(text, options);
-    let mut html_output = String::new();
-    html::push_html(&mut html_output, parser);
-    html_output
-}
-
-fn render_markdown(text: &str) -> String {
-    let mut options = Options::empty();
-    options.insert(Options::ENABLE_TABLES);
-    options.insert(Options::ENABLE_FOOTNOTES);
-    options.insert(Options::ENABLE_STRIKETHROUGH);
-    options.insert(Options::ENABLE_TASKLISTS);
-    
-    // [V15.5] 视觉强固：预清理所有非渲染类系统标签
-    let mut processed = text.to_string();
-
-    // [V4.9.8] 流式容器粘包自愈处理
-    while let Some(start) = processed.find(":::thought") {
-        let after_start = start + ":::thought".len();
-        if let Some(end) = processed[after_start..].find(":::") {
-            let actual_end = after_start + end;
-            let inner = &processed[after_start..actual_end];
-            let inner_parsed = render_markdown_basic(inner);
-            let replacement = format!("<details class=\"thought-tray\" style=\"margin: 12px 0; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.02);\"><summary style=\"padding: 10px 16px; background: #f1f5f9; font-weight: 600; font-size: 13px; color: #475569; cursor: pointer; user-select: none; border-bottom: 1px solid #e2e8f0; list-style: none; display: flex; align-items: center;\">🧠 引擎推演轨迹 (点击展开)</summary><div class=\"thought-content\" style=\"padding: 16px; font-size: 13px; color: #334155; line-height: 1.6;\">{}</div></details>", inner_parsed);
-            let mut new_processed = processed[..start].to_string();
-            new_processed.push_str(&replacement);
-            new_processed.push_str(&processed[actual_end + 3..]);
-            processed = new_processed;
-        } else {
-            let inner = &processed[after_start..];
-            let inner_parsed = render_markdown_basic(inner);
-            let replacement = format!("<details class=\"thought-tray\" open style=\"margin: 12px 0; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(56,189,248,0.2);\"><summary style=\"padding: 10px 16px; background: #e0f2fe; font-weight: 600; font-size: 13px; color: #0284c7; cursor: pointer; user-select: none; border-bottom: 1px solid #bae6fd; list-style: none;\">🔄 引擎高速推演中...</summary><div class=\"thought-content\" style=\"padding: 16px; font-size: 13px; color: #334155; line-height: 1.6;\">{}<span class=\"typing-dot\" style=\"background:#0284c7;display:inline-block;width:6px;height:6px;border-radius:50%;margin-left:4px;animation:blink 1s infinite;\"></span></div></details>", inner_parsed);
-            let mut new_processed = processed[..start].to_string();
-            new_processed.push_str(&replacement);
-            processed = new_processed;
-        }
-    }
-
-    while let Some(start) = processed.find(":::sql_trace") {
-        let after_start = start + ":::sql_trace".len();
-        if let Some(end) = processed[after_start..].find(":::") {
-            let actual_end = after_start + end;
-            let inner = &processed[after_start..actual_end];
-            let replacement = format!("<div class=\"sql-evidence-box\" style=\"margin: 16px 0; background: #1e293b; border-radius: 8px; overflow: hidden; border: 1px solid #334155; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);\"><div class=\"sql-header\" style=\"padding: 8px 16px; background: #0f172a; color: #94a3b8; font-size: 12px; font-weight: 600; font-family: monospace; border-bottom: 1px solid #334155; display: flex; justify-content: space-between;\"><span>🛡️ 物理取证执行记录</span></div><pre style=\"margin: 0; padding: 16px; overflow-x: auto;\"><code class=\"language-sql\" style=\"color: #e2e8f0; font-family: Consolas, Monaco, monospace; font-size: 13px; line-height: 1.5;\">{}</code></pre></div>", inner.replace("<", "&lt;").replace(">", "&gt;"));
-            let mut new_processed = processed[..start].to_string();
-            new_processed.push_str(&replacement);
-            new_processed.push_str(&processed[actual_end + 3..]);
-            processed = new_processed;
-        } else {
-            let inner = &processed[after_start..];
-            let replacement = format!("<div class=\"sql-evidence-box\" style=\"margin: 16px 0; background: #1e293b; border-radius: 8px; overflow: hidden; border: 1px solid #38bdf8; box-shadow: 0 0 12px rgba(56, 189, 248, 0.3);\"><div class=\"sql-header\" style=\"padding: 8px 16px; background: #0f172a; color: #38bdf8; font-size: 12px; font-weight: 600; font-family: monospace; border-bottom: 1px solid #334155;\"><span>⚡ 物理取证执行中...</span></div><pre style=\"margin: 0; padding: 16px; overflow-x: auto;\"><code class=\"language-sql\" style=\"color: #e2e8f0; font-family: Consolas, Monaco, monospace; font-size: 13px; line-height: 1.5;\">{}<span class=\"typing-dot\" style=\"background:#38bdf8;display:inline-block;width:6px;height:6px;border-radius:50%;margin-left:4px;animation:blink 1s infinite;\"></span></code></pre></div>", inner.replace("<", "&lt;").replace(">", "&gt;"));
-            let mut new_processed = processed[..start].to_string();
-            new_processed.push_str(&replacement);
-            processed = new_processed;
-        }
-    }
-    
-    // 移除所有 [[[...]]] 标签 (除了前端渲染协议要求的)
-    let protocol_tags = ["AUDIT_REPORT_V2", "END_REPORT"];
-    while let Some(start) = processed.find("[[[") {
-        if let Some(end) = processed[start..].find("]]]") {
-            let tag_content = &processed[start + 3..start + end];
-            
-            let mut should_keep = false;
-            for p in protocol_tags.iter() {
-                if tag_content.contains(p) {
-                    should_keep = true;
-                    break;
-                }
-            }
-            
-            if !should_keep {
-                processed.replace_range(start..start + end + 3, "");
-            } else {
-                // 跳转过该标签，避免死循环
-                break; 
-            }
-        } else { break; }
-    }
-
-    let is_v2_report = processed.contains("[[[AUDIT_REPORT_V2]]]");
-
-    if is_v2_report {
-        // 1. 预处理：剥离协议头尾
-        processed = processed.replace("[[[AUDIT_REPORT_V2]]]", "<div class=\"audit-v2-container\">")
-                             .replace("[[[END_REPORT]]]", "</div>");
-
-        // 2. 核心指标组件：<StatGrid> -> <div class="audit-stat-grid">
-        processed = processed.replace("<StatGrid>", "<div class=\"audit-stat-grid\">")
-                             .replace("</StatGrid>", "</div>");
-        
-        // 3. 单体指标：<Stat label="总额" value="XXX" /> -> 语义化 DOM
-        while let Some(start) = processed.find("<Stat ") {
-            if let Some(end) = processed[start..].find("/>") {
-                let full_tag = &processed[start..start + end + 2];
-                let label = extract_attr(full_tag, "label").unwrap_or_default();
-                let value = extract_attr(full_tag, "value").unwrap_or_default();
-                let trend = extract_attr(full_tag, "trend").unwrap_or_default();
-                let trend_html = if trend == "up" { "<span class=\"trend-up\">↑</span>" } else { "" };
-                
-                let replacement = format!(
-                    "<div class=\"audit-stat-item\"><div class=\"stat-label\">{}</div><div class=\"stat-value\">{}{}</div></div>",
-                    label, value, trend_html
-                );
-                processed = processed.replace(full_tag, &replacement);
-            } else { break; }
-        }
-
-        // 4. 违规卡片：<ViolationCard type="fraud" title="XXX" amount="YYY"> -> Premium Card
-        while let Some(start) = processed.find("<ViolationCard ") {
-            if let Some(tag_end) = processed[start..].find(">") {
-                let opening_tag = &processed[start..start + tag_end + 1];
-                let v_type = extract_attr(opening_tag, "type").unwrap_or("abuse".to_string());
-                let v_title = extract_attr(opening_tag, "title").unwrap_or("未知违规".to_string());
-                let v_amount = extract_attr(opening_tag, "amount").unwrap_or("0".to_string());
-                
-                let replacement_head = format!(
-                    "<div class=\"audit-card risk-{}\"><div class=\"card-badge\">{}</div><div class=\"card-title\">{}</div><div class=\"card-amount\">涉及到金额: {}元</div><div class=\"card-body\">",
-                    v_type, 
-                    if v_type == "fraud" { "严重欺诈" } else if v_type == "abuse" { "违规滥用" } else { "疑点筛查" },
-                    v_title,
-                    v_amount
-                );
-                processed = processed.replace(opening_tag, &replacement_head);
-            } else { break; }
-        }
-        processed = processed.replace("</ViolationCard>", "</div></div>");
-
-        // 5. 证据链：<EvidenceLink> -> 带有链接图标的文本
-        processed = processed.replace("<EvidenceLink>", "<div class=\"evidence-link\">🔗 <span class=\"link-text\">证据追溯: ")
-                             .replace("</EvidenceLink>", "</span></div>");
-    }
-
-    let parser = Parser::new_ext(&processed, options);
-    let mut html_output = String::new();
-    html::push_html(&mut html_output, parser);
-    
-    html_output
-}
-
-// 辅助函数：手动提取属性值
-fn extract_attr(tag: &str, attr: &str) -> Option<String> {
-    let pattern = format!("{}=\"", attr);
-    if let Some(start) = tag.find(&pattern) {
-        let content_start = start + pattern.len();
-        if let Some(end) = tag[content_start..].find("\"") {
-            return Some(tag[content_start..content_start + end].to_string());
-        }
-    }
-    None
-}
+use std::rc::Rc;
+use std::cell::RefCell;
+use crate::utils::audit_markdown::render_markdown;
+use crate::api::agent_session::{AgentEvent, ProtocolDecoder};
 
 
 #[cfg(target_arch = "wasm32")]
@@ -183,15 +28,19 @@ pub fn AgentPage() -> impl IntoView {
     // 注意：body 的 no-security-mask 类切换已移至 App 组件（V182.0）
     // 此处仅消费信号，不再重复操作 body class
 
-    let session_id_full = crate::api::client::get_or_create_session_id();
-    let session_display = if session_id_full.len() > 8 {
-        format!("...{}", &session_id_full[session_id_full.len() - 8..])
-    } else {
-        session_id_full.clone()
+    let (active_session_id, set_active_session_id) = create_signal(crate::api::client::get_or_create_session_id());
+    let session_display = move || {
+        let s = active_session_id.get();
+        if s.len() > 8 {
+            format!("...{}", &s[s.len() - 8..])
+        } else {
+            s
+        }
     };
+    let (sessions_refresh, set_sessions_refresh) = create_signal(0usize);
 
     let (input_val, set_input_val) = create_signal(String::new());
-    let (msg_id_counter, set_msg_id_counter) = create_signal(0usize);
+    let msg_id_counter = create_rw_signal(0usize);
     
     // [V4.2.5] 升级为 RwSignal 以强制触发 UI 响应，特别针对 Edge 浏览器渲染优化
     let messages = create_rw_signal(vec![
@@ -202,8 +51,6 @@ pub fn AgentPage() -> impl IntoView {
     
     // [V4.5.8] 消息排队系统：支持在回答时连续输入
     let (pending_queue, set_pending_queue) = create_signal(VecDeque::<String>::new());
-    // [V4.5.9] 异步任务触发器：用于解耦队列弹出与任务执行
-    let (next_task_trigger, set_next_task_trigger) = create_signal(None::<String>);
     
     // 强制清理缓存标志：启动日志
     create_effect(move |_| {
@@ -223,8 +70,12 @@ pub fn AgentPage() -> impl IntoView {
     let (current_role, set_current_role) = create_signal(String::from("IDLE"));
     let models_res = create_resource(|| (), |_| async { crate::api::client::get_models().await });
     
-    // 获取会话历史资源
+    // 获取会话历史资源与左侧会话列表
     let history_res = create_resource(|| (), |_| async { crate::api::client::get_history().await });
+    let sessions_res = create_resource(
+        move || sessions_refresh.get(),
+        |_| async { crate::api::client::list_sessions(Some("audit")).await },
+    );
 
     // 滚动锚点
     let chat_history_ref = create_node_ref::<leptos::html::Div>();
@@ -236,29 +87,86 @@ pub fn AgentPage() -> impl IntoView {
         }
     };
 
+    let start_new_chat = move || {
+        if loading.get_untracked() {
+            return;
+        }
+        logging::log!(">>> [UI] 创建新对话会话...");
+        let new_id = crate::api::client::reset_session_id();
+        set_active_session_id.set(new_id);
+        messages.set(vec![
+            (0usize, "ai".to_string(), create_rw_signal("你好！我是您的智能稽核助手。我可以帮您分析医疗数据、识别潜在欺诈风险，或者为您起草稽核报告。".to_string())),
+        ]);
+        msg_id_counter.set(1);
+        set_total_tokens.set(0);
+        set_total_cost.set(0.0);
+        set_current_role.set("IDLE".to_string());
+        set_current_status.set("系统待命中".to_string());
+        set_pending_queue.set(VecDeque::new());
+        set_sessions_refresh.update(|n| *n += 1);
+    };
+
+    let switch_session = move |sid: String| {
+        if loading.get_untracked() || sid == active_session_id.get_untracked() {
+            return;
+        }
+        crate::api::client::set_session_id(&sid);
+        set_active_session_id.set(sid.clone());
+        set_total_tokens.set(0);
+        set_total_cost.set(0.0);
+        set_current_role.set("IDLE".to_string());
+        set_current_status.set("正在加载历史对话...".to_string());
+        spawn_local(async move {
+            let res = crate::api::client::get_session_messages(&sid).await;
+            if active_session_id.get_untracked() != sid {
+                return;
+            }
+            match res {
+                Ok(history) if !history.is_empty() => {
+                    let msgs = history
+                        .into_iter()
+                        .enumerate()
+                        .map(|(i, m)| (i + 1, m.role, create_rw_signal(m.content)))
+                        .collect::<Vec<_>>();
+                    let next_counter = msgs.len() + 1;
+                    messages.set(msgs);
+                    msg_id_counter.set(next_counter);
+                    request_animation_frame(move || scroll_to_bottom());
+                }
+                _ => {
+                    messages.set(vec![
+                        (0usize, "ai".to_string(), create_rw_signal("你好！我是您的智能稽核助手。我可以帮您分析医疗数据、识别潜在欺诈风险，或者为您起草稽核报告。".to_string())),
+                    ]);
+                    msg_id_counter.set(1);
+                }
+            }
+            set_current_status.set("系统待命中".to_string());
+        });
+    };
+
     // 当历史记录加载完成时，同步到 messages 信号
     create_effect(move |_| {
         if let Some(Ok(history)) = history_res.get() {
             if !history.is_empty() {
-                let msgs = history.into_iter()
-                    .enumerate()
-                    .map(|(i, m)| {
-                        // [V15.6] 角色归一化：由于后端 API 已收敛 role，这里仅做格式适配
-                        (i + 1, m.role, create_rw_signal(m.content))
-                    }).collect::<Vec<_>>();
-                
-                messages.set(msgs);
-                set_msg_id_counter.set(messages.get().len() + 1);
-                
-                // 加载历史后滚动到底部
-                request_animation_frame(move || scroll_to_bottom());
+                // 仅在当前处于初始状态（未发送新提问）时同步历史，防止覆盖正在进行的实时对话
+                let should_sync = messages.with_untracked(|m| m.len() <= 1);
+                if should_sync {
+                    let msgs = history.into_iter()
+                        .enumerate()
+                        .map(|(i, m)| {
+                            // [V15.6] 角色归一化：由于后端 API 已收敛 role，这里仅做格式适配
+                            (i + 1, m.role, create_rw_signal(m.content))
+                        }).collect::<Vec<_>>();
+                    
+                    let next_counter = msgs.len() + 1;
+                    messages.set(msgs);
+                    msg_id_counter.set(next_counter);
+                    
+                    // 加载历史后滚动到底部
+                    request_animation_frame(move || scroll_to_bottom());
+                }
             }
         }
-    });
-
-    // 初始化消息 ID
-    create_effect(move |_| {
-        set_msg_id_counter.update(|c| *c += 1);
     });
 
     // --- [V4.2 Intervention] 干预状态 ---
@@ -287,197 +195,168 @@ pub fn AgentPage() -> impl IntoView {
         callback.forget();
     });
 
-    // --- [V4.5.8] 核心对话处理逻辑封装 ---
-    let process_message = move |msg: String| {
-        set_loading.set(true);
-        let user_id = msg_id_counter.get();
-        set_msg_id_counter.update(|c| *c += 1);
-        
-        messages.update(|msgs: &mut Vec<_>| msgs.push((user_id, "user".to_string(), create_rw_signal(msg.clone()))));
-        
-        let ai_id = msg_id_counter.get();
-        set_msg_id_counter.update(|c| *c += 1);
-        let ai_sig = create_rw_signal(String::new());
-        messages.update(|msgs| msgs.push((ai_id, "ai".to_string(), ai_sig)));
+    // --- 核心对话处理逻辑封装与自驱动队列系统 ---
+    let process_message_ref: Rc<RefCell<Option<Box<dyn Fn(String)>>>> = Rc::new(RefCell::new(None));
+    let process_message_runner = process_message_ref.clone();
 
-        request_animation_frame(move || scroll_to_bottom());
+    let process_message = {
+        let runner_clone = process_message_runner.clone();
+        move |msg: String| {
+            set_loading.set(true);
+            set_current_status.set(String::from("正在分析审计诉求..."));
 
-        let msg_static = msg.clone();
-        
-        let try_process_queue = move || {
-            if !loading.get_untracked() {
-                let mut popped = None;
-                set_pending_queue.update(|q| popped = q.pop_front());
-                if let Some(m) = popped {
-                    set_next_task_trigger.set(Some(m));
-                }
-            }
-        };
+            let user_id = msg_id_counter.get_untracked() + 1;
+            let ai_id = user_id + 1;
+            msg_id_counter.set(ai_id);
 
-        spawn_local(async move {
-            use futures::StreamExt;
-            let model_id_snapshot = selected_model.get_untracked();
+            let user_sig = create_rw_signal(msg.clone());
+            let ai_sig = create_rw_signal(String::new());
 
-            match crate::api::client::post_chat_stream(&msg_static, model_id_snapshot).await {
-                Ok(mut stream) => {
-                    while let Some(chunk_result) = stream.next().await {
-                        if let Err(e) = &chunk_result {
-                            ai_sig.update(|s| s.push_str(&format!("\n\n> [!CAUTION]\n> **网络通信中断**: {}", e)));
-                        }
-                        if let Ok(mut chunk) = chunk_result {
-                            // --- [V15.5 协议拦截器增强：支持物理跨包缓存] ---
-                            let mut current_packet_buffer = String::new();
-                            
-                            // 空间遥测与协议包拦截逻辑
-                            loop {
-                                let pal_start_tag = "[[[";
-                                let pal_end_tag = "]]]";
-                                
-                                if let Some(start) = chunk.find(pal_start_tag) {
-                                    if let Some(end_) = chunk[start..].find(pal_end_tag) {
-                                        let end = start + end_ + pal_end_tag.len();
-                                        let packet = &chunk[start..end];
-                                        
-                                        // 4. 资源遥测拦截 (HUD)
-                                        if packet.starts_with("[[[RESOURCE:") {
-                                            let json_str = &packet[12..packet.len()-3];
-                                            // 极简解析，避免引入 serde_json
-                                            if let Some(cost_idx) = json_str.find("'cost':") {
-                                                if let Some(cost_val) = json_str[cost_idx+7..].split(',').next() {
-                                                    if let Ok(c) = cost_val.trim().parse::<f64>() {
-                                                        set_total_cost.update(|curr| *curr += c);
-                                                    }
-                                                }
-                                            }
-                                            if let Some(role_idx) = json_str.find("'role': '") {
-                                                if let Some(role_val) = json_str[role_idx+9..].split('\'').next() {
-                                                    set_current_role.set(role_val.to_string());
-                                                }
-                                            }
-                                            if let Some(prompt_idx) = json_str.find("'prompt':") {
-                                                if let Some(p_val) = json_str[prompt_idx+9..].split(',').next() {
-                                                    if let Ok(p) = p_val.trim().parse::<usize>() {
-                                                        set_total_tokens.update(|curr| *curr += p);
-                                                    }
-                                                }
-                                            }
-                                            if let Some(comp_idx) = json_str.find("'completion':") {
-                                                if let Some(c_val) = json_str[comp_idx+13..].split(',').next().or_else(|| json_str[comp_idx+13..].split('}').next()) {
-                                                    if let Ok(c) = c_val.trim().parse::<usize>() {
-                                                        set_total_tokens.update(|curr| *curr += c);
-                                                    }
-                                                }
-                                            }
+            // 原子性推入用户提问与 AI 占位气泡，确保响应式视图同步挂载
+            messages.update(|msgs| {
+                msgs.push((user_id, "user".to_string(), user_sig));
+                msgs.push((ai_id, "ai".to_string(), ai_sig));
+            });
+
+            request_animation_frame(move || scroll_to_bottom());
+
+            let msg_static = msg.clone();
+            let next_runner = runner_clone.clone();
+
+            spawn_local(async move {
+                use futures::StreamExt;
+                let model_id_snapshot = selected_model.get_untracked();
+
+                match crate::api::client::post_chat_stream(&msg_static, model_id_snapshot).await {
+                    Ok(mut stream) => {
+                        let mut decoder = ProtocolDecoder::new();
+
+                        while let Some(chunk_result) = stream.next().await {
+                            if let Err(e) = &chunk_result {
+                                ai_sig.update(|s| s.push_str(&format!("\n\n> [!CAUTION]\n> **网络通信中断**: {}", e)));
+                            }
+                            if let Ok(chunk) = chunk_result {
+                                let events = decoder.decode_chunk(&chunk);
+                                for ev in events {
+                                    match ev {
+                                        AgentEvent::TextChunk(txt) => {
+                                            ai_sig.update(|s| s.push_str(&txt));
+                                            request_animation_frame(move || scroll_to_bottom());
                                         }
-                                        // 5. 3D 渲染与 Checkpoint 协议透传
-                                        else {
-                                            process_palace_packet(packet);
+                                        AgentEvent::EngineIdent(engine_id) => {
+                                            set_active_engine.set(engine_id);
                                         }
-                                        
-                                        // 从内容中抹除该包
-                                        let mut new_chunk = chunk.clone();
-                                        new_chunk.replace_range(start..end, "");
-                                        chunk = new_chunk;
-                                        continue;
-                                    } else {
-                                        // 发现半截包，物理吞噬并等待下一包 (简化版：由于 WASM 环境限制，此处仅清理残留)
-                                        break; 
+                                        AgentEvent::StatusUpdate(status_text) => {
+                                            set_current_status.set(status_text);
+                                        }
+                                        AgentEvent::OutOfToken(suggestion) => {
+                                            set_token_error_suggest.set(Some(suggestion));
+                                        }
+                                        AgentEvent::ResourceMetric { cost, role, tokens } => {
+                                            set_total_cost.update(|c| *c += cost);
+                                            set_current_role.set(role);
+                                            set_total_tokens.update(|t| *t += tokens);
+                                        }
+                                        AgentEvent::PalacePacket(packet) => {
+                                            process_palace_packet(&packet);
+                                        }
+                                        _ => {}
                                     }
                                 }
-                                break;
-                            }
-
-                            if !chunk.is_empty() {
-                                // [V15.5] 诊断日志：确认流式数据到达率
-                                logging::log!("<<< CHUNK RECEIVED: {} chars", chunk.len());
-                                
-                                // 强制触发响应式更新
-                                ai_sig.update(|s| s.push_str(&chunk));
-                                
-                                // 强制触发一次微任务调度，确保 UI 线程有机会更新
-                                request_animation_frame(move || {
-                                    scroll_to_bottom();
-                                });
                             }
                         }
+
+                        if let Some(AgentEvent::TextChunk(tail)) = decoder.flush() {
+                            ai_sig.update(|s| s.push_str(&tail));
+                            request_animation_frame(move || scroll_to_bottom());
+                        }
+                    }
+                    Err(e) => {
+                        let err_str = e.to_string();
+                        let error_feedback = if err_str.contains("403") {
+                            "[审计权限异常]: 当前模型额度已耗尽 (403)，请切换模型。".to_string()
+                        } else if err_str.contains("429") {
+                            "[限流保护]: 请求频率过高 (429)，请稍后重试或切换模型。".to_string()
+                        } else if err_str.contains("SystemMessage") {
+                            "[对话协议冲突]: 系统状态同步异常，请刷新页面重新开始。".to_string()
+                        } else if err_str.contains("Network") || err_str.contains("网络") {
+                            "[网络中断]: 无法连接到推理引擎，请检查网络连接后重试。".to_string()
+                        } else {
+                            format!("[系统逻辑中断]: {}", err_str)
+                        };
+                        ai_sig.set(error_feedback);
                     }
                 }
-                Err(e) => {
-                    let err_str = e.to_string();
-                    let error_feedback = if err_str.contains("403") {
-                        "[审计权限异常]: 当前模型额度已耗尽 (403)，请切换模型。".to_string()
-                    } else if err_str.contains("SystemMessage") {
-                        "[对话协议冲突]: 系统状态同步异常，请刷新页面重新开始。".to_string()
-                    } else {
-                        format!("[系统逻辑中断]: {}", err_str)
-                    };
-                    ai_sig.set(error_feedback);
+
+                set_loading.set(false);
+                set_current_status.set(String::from("系统待命中"));
+                set_sessions_refresh.update(|n| *n += 1);
+                request_animation_frame(move || scroll_to_bottom());
+
+                // 队列推进：若存在排队消息，直接出队消费
+                let mut next_msg = None;
+                set_pending_queue.update(|q| next_msg = q.pop_front());
+                if let Some(next) = next_msg {
+                    if let Some(f) = next_runner.borrow().as_ref() {
+                        f(next);
+                    }
                 }
-            }
-            // [V4.5.9] 强制复位加载态，确保按钮和 UI 指示器能恢复可用
-            set_loading.set(false);
-            try_process_queue();
-        });
+            });
+        }
     };
 
-    // 唯一合法的触发器监听：利用 event-bus 模式确保单线程队列安全消费
-    create_effect(move |_| {
-        if let Some(msg) = next_task_trigger.get() {
-            set_next_task_trigger.set(None);
-            process_message(msg);
+    *process_message_runner.borrow_mut() = Some(Box::new(process_message));
+
+    let handle_send: Rc<dyn Fn()> = Rc::new({
+        let runner = process_message_ref.clone();
+        move || {
+            let msg = input_val.get_untracked().trim().to_string();
+            if !msg.is_empty() {
+                set_input_val.set(String::new());
+                if loading.get_untracked() {
+                    set_pending_queue.update(|q| q.push_back(msg));
+                } else {
+                    if let Some(f) = runner.borrow().as_ref() {
+                        f(msg);
+                    }
+                }
+            }
         }
     });
 
-    let handle_send = move || {
-        let msg = input_val.get_untracked();
-        if !msg.is_empty() {
-            set_pending_queue.update(|q| q.push_back(msg.clone()));
-            set_input_val.set(String::new());
-            
-            if !loading.get_untracked() {
-                let mut popped = None;
-                set_pending_queue.update(|q| popped = q.pop_front());
-                if let Some(m) = popped {
-                    set_next_task_trigger.set(Some(m));
-                }
-            }
-        }
-    };
+    let on_submit_send = handle_send.clone();
+    let on_token_modal_send = handle_send.clone();
 
     view! {
         <div class="page-container" style="background: #f0f2f5; padding: 24px; height: 100%; display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden;">
-            <header class="page-header" style="background: transparent; border: none; padding: 0 0 24px 0; display: flex; justify-content: space-between; align-items: center;">
-                <h2 style="font-size: 24px; font-weight: 700; color: #1a1a1a; display: flex; align-items: center; gap: 16px;">
+            <header class="page-header" style="background: transparent; border: none; padding: 0 0 16px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px;">
+                // [V36.0] 标题组：整组禁断行、禁压缩，防止"智能稽核助/手"、"新对/话"式挤压换行
+                <h2 style="font-size: 24px; font-weight: 700; color: #1a1a1a; display: flex; align-items: center; gap: 16px; margin: 0; white-space: nowrap; flex-shrink: 0;">
                     "智能稽核助手"
                     <button 
                         type="button"
-                        on:click=move |_| {
-                            logging::log!(">>> [UI] 正在执行会话硬重置...");
-                            crate::api::client::reset_session_id();
-                            if let Some(win) = web_sys::window() {
-                                let _ = win.location().set_href("/agent");
-                            }
-                        }
-                        style="background: #409eff; color: white; border: none; padding: 4px 12px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 4px; transition: all 0.2s; box-shadow: 0 2px 8px rgba(64,158,255,0.3);"
+                        on:click=move |_| start_new_chat()
+                        style="background: #409eff; color: white; border: none; padding: 4px 12px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 4px; transition: all 0.2s; box-shadow: 0 2px 8px rgba(64,158,255,0.3); white-space: nowrap; flex-shrink: 0;"
                         on:mouse_over=move |e| { let _ = event_target::<web_sys::HtmlElement>(&e).style().set_property("background", "#66b1ff"); }
                         on:mouse_out=move |e| { let _ = event_target::<web_sys::HtmlElement>(&e).style().set_property("background", "#409eff"); }
                     >
                         <i class="el-icon-plus"></i> "新对话"
                     </button>
-                    <span style="font-size: 14px; font-weight: 400; color: #67c23a; vertical-align: middle;">
+                    <span style="font-size: 14px; font-weight: 400; color: #67c23a; vertical-align: middle; white-space: nowrap; flex-shrink: 0;">
                         <span class="typing-dot"></span> " AI 在线预览"
                     </span>
-                    <span style="font-size: 11px; font-weight: 400; color: #909399; margin-left: 8px; font-family: monospace; background: #eef1f6; padding: 2px 6px; border-radius: 4px;">
-                        "SSET_ID: " {session_display}
+                    <span style="font-size: 11px; font-weight: 400; color: #909399; margin-left: 8px; font-family: monospace; background: #eef1f6; padding: 2px 6px; border-radius: 4px; white-space: nowrap; flex-shrink: 0;">
+                        "SSE_ID: " {session_display}
                     </span>
                 </h2>
                 
-                <div style="display: flex; align-items: center; gap: 12px;">
+                // [V36.0] 算力控制组：整组禁压缩，胶囊文字禁断行
+                <div style="display: flex; align-items: center; gap: 12px; flex-wrap: nowrap; flex-shrink: 0;">
                     // 模型选择下拉框
-                    <div class="model-selector" style="background: rgba(255,255,255,0.8); padding: 4px 12px; border-radius: 20px; border: 1px solid #dcdfe6; display: flex; align-items: center; gap: 8px;">
-                        <span style="font-size: 13px; color: #909399;">"算力模型:"</span>
+                    <div class="model-selector" style="background: rgba(255,255,255,0.8); padding: 4px 12px; border-radius: 20px; border: 1px solid #dcdfe6; display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                        <span style="font-size: 13px; color: #909399; white-space: nowrap;">"算力模型:"</span>
                         <select 
-                            style="border: none; background: transparent; font-size: 13px; color: #303133; font-weight: 600; cursor: pointer; outline: none;"
+                            style="border: none; background: transparent; font-size: 13px; color: #303133; font-weight: 600; cursor: pointer; outline: none; white-space: nowrap;"
                             prop:value=move || selected_model.get().unwrap_or_else(|| "auto".to_string())
                             on:change=move |e| {
                                 let val = event_target_value(&e);
@@ -517,30 +396,30 @@ pub fn AgentPage() -> impl IntoView {
                     </div>
 
                     // 实时算力状态指示灯
-                    <div style="font-size: 13px; color: #67c23a; background: rgba(103,194,58,0.1); padding: 4px 12px; border-radius: 20px; border: 1px solid rgba(103,194,58,0.2); display: flex; align-items: center; gap: 6px;">
+                    <div style="font-size: 13px; color: #67c23a; background: rgba(103,194,58,0.1); padding: 4px 12px; border-radius: 20px; border: 1px solid rgba(103,194,58,0.2); display: flex; align-items: center; gap: 6px; white-space: nowrap; flex-shrink: 0;">
                         <span class="typing-dot" style="background: #67c23a; width: 6px; height: 6px; box-shadow: 0 0 8px #67c23a;"></span>
                         <span style="font-weight: 500;">{move || active_engine.get()}</span>
                     </div>
 
                     // [V15.5] 业务状态指示器 (业务视角)
-                    <div style="font-size: 13px; color: #409eff; background: rgba(64,158,255,0.1); padding: 4px 12px; border-radius: 20px; border: 1px solid rgba(64,158,255,0.2); display: flex; align-items: center; gap: 6px;">
+                    <div style="font-size: 13px; color: #409eff; background: rgba(64,158,255,0.1); padding: 4px 12px; border-radius: 20px; border: 1px solid rgba(64,158,255,0.2); display: flex; align-items: center; gap: 6px; white-space: nowrap; flex-shrink: 0;">
                         <i class="el-icon-loading" style="font-size: 14px;"></i>
                         <span style="font-weight: 600;">{move || current_status.get()}</span>
                     </div>
 
                     </div>
 
-                // [V35.0] 实时算力治理 HUD (实时监控面板)
-                <div class="governance-hud" style="display: flex; gap: 16px; margin-bottom: 20px; flex-wrap: wrap;">
-                    <div class="hud-item" style="background: rgba(30,41,59,0.9); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.1); padding: 12px 20px; border-radius: 12px; min-width: 140px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+                // [V36.0] 实时算力治理 HUD：整组禁内部换行，放不下时整组落到下一行并右对齐
+                <div class="governance-hud" style="display: flex; gap: 12px; margin-left: auto; flex-wrap: nowrap;">
+                    <div class="hud-item" style="background: rgba(30,41,59,0.9); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.1); padding: 10px 16px; border-radius: 12px; min-width: 130px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); flex-shrink: 0;">
                         <div style="font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">"当前链路角色"</div>
                         <div style="font-size: 16px; font-weight: 700; color: #38bdf8; font-family: monospace;">{move || current_role.get()}</div>
                     </div>
-                    <div class="hud-item" style="background: rgba(30,41,59,0.9); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.1); padding: 12px 20px; border-radius: 12px; min-width: 140px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+                    <div class="hud-item" style="background: rgba(30,41,59,0.9); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.1); padding: 10px 16px; border-radius: 12px; min-width: 130px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); flex-shrink: 0;">
                         <div style="font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">"累计 Token 消耗"</div>
                         <div style="font-size: 16px; font-weight: 700; color: #facc15;">{move || total_tokens.get()}</div>
                     </div>
-                    <div class="hud-item" style="background: rgba(30,41,59,0.9); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.1); padding: 12px 20px; border-radius: 12px; min-width: 140px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+                    <div class="hud-item" style="background: rgba(30,41,59,0.9); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.1); padding: 10px 16px; border-radius: 12px; min-width: 130px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); flex-shrink: 0;">
                         <div style="font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">"当前会话预估成本"</div>
                         <div style="font-size: 16px; font-weight: 700; color: #fb7185;">"¥" {move || format!("{:.4}", total_cost.get())}</div>
                     </div>
@@ -548,19 +427,114 @@ pub fn AgentPage() -> impl IntoView {
             </header>
 
             <div class="agent-container" style="flex: 1; min-height: 0; height: auto;">
-                <div class="agent-main">
+                <aside class="agent-history-side" style="width: 240px; flex-shrink: 0; background: #ffffff; border-radius: 12px; border: 1px solid #e5e9f2; box-shadow: 0 2px 12px rgba(0,0,0,0.05); display: flex; flex-direction: column; overflow: hidden; z-index: 1; position: relative;">
+                    <div style="padding: 12px 14px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between;">
+                        <span style="font-size: 14px; font-weight: 700; color: #1e293b;">"历史对话"</span>
+                        <button
+                            type="button"
+                            on:click=move |_| set_sessions_refresh.update(|n| *n += 1)
+                            style="border: 1px solid #e2e8f0; background: #f8fafc; color: #475569; font-size: 11px; padding: 2px 8px; border-radius: 6px; cursor: pointer;"
+                        >
+                            "刷新"
+                        </button>
+                    </div>
+                    <div style="flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px;">
+                        {move || {
+                            match sessions_res.get() {
+                                None => view! {
+                                    <div style="padding: 16px 8px; font-size: 12px; color: #94a3b8; text-align: center;">"正在加载历史对话..."</div>
+                                }.into_view(),
+                                Some(Err(_)) => view! {
+                                    <div style="padding: 12px 8px; font-size: 12px; color: #ef4444; text-align: center;">"历史会话加载失败"</div>
+                                }.into_view(),
+                                Some(Ok(list)) => {
+                                    let cur_sid = active_session_id.get();
+                                    let has_current = list.iter().any(|s| s.session_id == cur_sid);
+                                    view! {
+                                        <>
+                                            {(!has_current).then(|| view! {
+                                                <div style="padding: 10px 12px; border-radius: 8px; background: #eff6ff; border: 1px solid #bfdbfe;">
+                                                    <div style="font-size: 13px; font-weight: 600; color: #1d4ed8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">"新对话（当前草稿）"</div>
+                                                    <div style="font-size: 11px; color: #60a5fa; margin-top: 2px;">"发送首条消息后自动保存"</div>
+                                                </div>
+                                            })}
+                                            {if list.is_empty() && has_current {
+                                                view! { <div style="padding: 16px 8px; font-size: 12px; color: #94a3b8; text-align: center;">"暂无历史对话"</div> }.into_view()
+                                            } else {
+                                                list.into_iter().map(|s| {
+                                                    let sid_click = s.session_id.clone();
+                                                    let sid_del = s.session_id.clone();
+                                                    let is_active = s.session_id == cur_sid;
+                                                    let title_txt = if s.title.trim().is_empty() { "新对话".to_string() } else { s.title.clone() };
+                                                    let preview_txt = if s.last_message_preview.trim().is_empty() {
+                                                        format!("{} 条消息", s.message_count)
+                                                    } else {
+                                                        s.last_message_preview.clone()
+                                                    };
+                                                    let item_style = if is_active {
+                                                        "padding: 10px 12px; border-radius: 8px; background: #eff6ff; border: 1px solid #bfdbfe; cursor: pointer; display: flex; align-items: flex-start; justify-content: space-between; gap: 6px;"
+                                                    } else {
+                                                        "padding: 10px 12px; border-radius: 8px; background: #f8fafc; border: 1px solid transparent; cursor: pointer; display: flex; align-items: flex-start; justify-content: space-between; gap: 6px;"
+                                                    };
+                                                    view! {
+                                                        <div style=item_style on:click=move |_| switch_session(sid_click.clone())>
+                                                            <div style="min-width: 0; flex: 1;">
+                                                                <div style="font-size: 13px; font-weight: 600; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{title_txt}</div>
+                                                                <div style="font-size: 11px; color: #64748b; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{preview_txt}</div>
+                                                            </div>
+                                                            <button
+                                                                type="button"
+                                                                title="删除会话"
+                                                                on:click=move |ev| {
+                                                                    ev.stop_propagation();
+                                                                    let target = sid_del.clone();
+                                                                    spawn_local(async move {
+                                                                        if crate::api::client::delete_session(&target).await.is_ok() {
+                                                                            if active_session_id.get_untracked() == target {
+                                                                                start_new_chat();
+                                                                            } else {
+                                                                                set_sessions_refresh.update(|n| *n += 1);
+                                                                            }
+                                                                        }
+                                                                    });
+                                                                }
+                                                                style="border: none; background: transparent; color: #94a3b8; font-size: 14px; line-height: 1; padding: 0 2px; cursor: pointer; flex-shrink: 0;"
+                                                            >
+                                                                "×"
+                                                            </button>
+                                                        </div>
+                                                    }
+                                                }).collect_view()
+                                            }}
+                                        </>
+                                    }.into_view()
+                                }
+                            }
+                        }}
+                    </div>
+                </aside>
+                <div class="agent-main" style="min-width: 0;">
                     <div class="chat-history" id="chat-scroller" node_ref=chat_history_ref>
                         <For
                             each=move || messages.get()
                             key=|m| m.0
                             children=move |(_id, sender, content_sig)| {
                                 let class = if sender == "ai" { "chat-bubble bubble-ai" } else { "chat-bubble bubble-user" };
-                                
-                                view! { 
+
+                                // [P1 优化] 缓存渲染结果
+                                // 流式回答期间同一帧可能多次访问 inner_html，create_memo
+                                // 保证 content_sig 不变时只渲染一次（pulldown-cmark 解析 + 白名单过滤）
+                                let html_memo = create_memo(move |_| {
+                                    crate::utils::sanitize::sanitize_html(&render_markdown(&content_sig.get()))
+                                });
+
+                                view! {
                                     <div class=class>
-                                        <div 
+                                        <div
                                             class="chat-content markdown-content"
-                                            inner_html=move || render_markdown(&content_sig.get())
+                                            // [P0 修复 XSS] 对 AI 返回的 markdown 渲染结果进行 HTML 白名单过滤
+                                            // 防止恶意 <script>/on* 事件处理器注入执行
+                                            inner_html=move || html_memo.get()
                                         ></div>
                                     </div>
                                 }
@@ -585,9 +559,12 @@ pub fn AgentPage() -> impl IntoView {
                     <div class="chat-input-area">
                         <form 
                             class="chat-input-wrapper"
-                            on:submit=move |ev| {
-                                ev.prevent_default();
-                                handle_send();
+                            on:submit={
+                                let send = on_submit_send.clone();
+                                move |ev| {
+                                    ev.prevent_default();
+                                    send();
+                                }
                             }
                         >
                             <input 
@@ -711,14 +688,18 @@ pub fn AgentPage() -> impl IntoView {
                         <div style="display: flex; flex-direction: column; gap: 12px;">
                             <button 
                                 style="background: #2563eb; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: 600; cursor: pointer;"
-                                on:click=move |_| {
-                                    if suggestion != "None" {
-                                        set_selected_model.set(Some(suggestion.clone()));
-                                        set_token_error_suggest.set(None);
-                                        // 触发重新发送逻辑，此处通过重新调用 handle_send
-                                        handle_send();
-                                    } else {
-                                        set_token_error_suggest.set(None);
+                                on:click={
+                                    let send = on_token_modal_send.clone();
+                                    let sugg = suggestion.clone();
+                                    move |_| {
+                                        if sugg != "None" {
+                                            set_selected_model.set(Some(sugg.clone()));
+                                            set_token_error_suggest.set(None);
+                                            // 触发重新发送逻辑
+                                            send();
+                                        } else {
+                                            set_token_error_suggest.set(None);
+                                        }
                                     }
                                 }
                             >
