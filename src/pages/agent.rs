@@ -20,6 +20,29 @@ extern "C" {
 #[cfg(not(target_arch = "wasm32"))]
 fn process_palace_packet(_: &str) {}
 
+fn format_local_hms() -> String {
+    #[cfg(target_arch = "wasm32")]
+    {
+        let d = js_sys::Date::new_0();
+        return format!("{:02}:{:02}:{:02}", d.get_hours(), d.get_minutes(), d.get_seconds());
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        "00:00:00".to_string()
+    }
+}
+
+fn current_epoch_ms() -> f64 {
+    #[cfg(target_arch = "wasm32")]
+    {
+        return js_sys::Date::now();
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        0.0
+    }
+}
+
 #[component]
 pub fn AgentPage() -> impl IntoView {
     let (disable_security_mask, set_disable_security_mask) = use_context::<(ReadSignal<bool>, WriteSignal<bool>)>()
@@ -32,14 +55,25 @@ pub fn AgentPage() -> impl IntoView {
     let (sessions_refresh, set_sessions_refresh) = create_signal(0usize);
 
     let (input_val, set_input_val) = create_signal(String::new());
-    let msg_id_counter = create_rw_signal(0usize);
+    let initial_session_id = active_session_id.get_untracked();
+    let msg_id_counter = create_rw_signal(1usize);
+    let alloc_msg_id = move || {
+        let mut next_id = 0usize;
+        msg_id_counter.update(|c| {
+            *c += 1;
+            next_id = *c;
+        });
+        next_id
+    };
     
     // [V4.2.5] 升级为 RwSignal 以强制触发 UI 响应，特别针对 Edge 浏览器渲染优化
     let messages = create_rw_signal(vec![
-        (0usize, "ai".to_string(), create_rw_signal("你好！我是您的智能稽核助手。我可以帮您分析医疗数据、识别潜在欺诈风险，或者为您起草稽核报告。".to_string())),
+        (1usize, "ai".to_string(), create_rw_signal("你好！我是您的智能稽核助手。我可以帮您分析医疗数据、识别潜在欺诈风险，或者为您起草稽核报告。".to_string())),
     ]);
     
     let (loading, set_loading) = create_signal(false);
+    // 会话流代数令牌：切换历史会话或新建对话时递增，使旧流自动退出而不阻塞或串台
+    let stream_gen = create_rw_signal(0usize);
     
     // [V4.5.8] 消息排队系统：支持在回答时连续输入
     let (pending_queue, set_pending_queue) = create_signal(VecDeque::<String>::new());
@@ -51,8 +85,11 @@ pub fn AgentPage() -> impl IntoView {
     
     // 模型选择状态
     let (selected_model, set_selected_model) = create_signal(None::<String>);
-    // [V15.5] 实时业务逻辑状态显示
+    // [V15.5] 实时业务逻辑状态显示与步骤时间线
     let (current_status, set_current_status) = create_signal(String::from("系统待命中"));
+    let process_steps = create_rw_signal(Vec::<String>::new());
+    let message_steps = create_rw_signal(std::collections::HashMap::<usize, Vec<String>>::new());
+    let message_timestamps = create_rw_signal(std::collections::HashMap::<usize, String>::new());
     // 右侧辅助栏默认折叠，释放主阅读画布宽度
     let (show_side_panel, set_show_side_panel) = create_signal(false);
     let models_res = create_resource(|| (), |_| async { crate::api::client::get_models().await });
@@ -75,28 +112,36 @@ pub fn AgentPage() -> impl IntoView {
     };
 
     let start_new_chat = move || {
-        if loading.get_untracked() {
-            return;
-        }
+        stream_gen.update(|g| *g += 1);
+        set_loading.set(false);
         logging::log!(">>> [UI] 创建新对话会话...");
         let new_id = crate::api::client::reset_session_id();
         set_active_session_id.set(new_id);
+        let welcome_id = alloc_msg_id();
         messages.set(vec![
-            (0usize, "ai".to_string(), create_rw_signal("你好！我是您的智能稽核助手。我可以帮您分析医疗数据、识别潜在欺诈风险，或者为您起草稽核报告。".to_string())),
+            (welcome_id, "ai".to_string(), create_rw_signal("你好！我是您的智能稽核助手。我可以帮您分析医疗数据、识别潜在欺诈风险，或者为您起草稽核报告。".to_string())),
         ]);
-        msg_id_counter.set(1);
         set_current_status.set("系统待命中".to_string());
+        process_steps.set(Vec::new());
+        message_steps.update(|m| m.clear());
+        message_timestamps.update(|m| m.clear());
         set_pending_queue.set(VecDeque::new());
         set_sessions_refresh.update(|n| *n += 1);
     };
 
     let switch_session = move |sid: String| {
-        if loading.get_untracked() || sid == active_session_id.get_untracked() {
+        if sid == active_session_id.get_untracked() {
             return;
         }
+        stream_gen.update(|g| *g += 1);
+        set_loading.set(false);
+        set_pending_queue.set(VecDeque::new());
         crate::api::client::set_session_id(&sid);
         set_active_session_id.set(sid.clone());
         set_current_status.set("正在加载历史对话...".to_string());
+        process_steps.set(Vec::new());
+        message_steps.update(|m| m.clear());
+        message_timestamps.update(|m| m.clear());
         spawn_local(async move {
             let res = crate::api::client::get_session_messages(&sid).await;
             if active_session_id.get_untracked() != sid {
@@ -106,22 +151,22 @@ pub fn AgentPage() -> impl IntoView {
                 Ok(history) if !history.is_empty() => {
                     let msgs = history
                         .into_iter()
-                        .enumerate()
-                        .map(|(i, m)| (i + 1, m.role, create_rw_signal(m.content)))
+                        .map(|m| (alloc_msg_id(), m.role, create_rw_signal(m.content)))
                         .collect::<Vec<_>>();
-                    let next_counter = msgs.len() + 1;
                     messages.set(msgs);
-                    msg_id_counter.set(next_counter);
                     request_animation_frame(move || scroll_to_bottom());
                 }
                 _ => {
+                    let welcome_id = alloc_msg_id();
                     messages.set(vec![
-                        (0usize, "ai".to_string(), create_rw_signal("你好！我是您的智能稽核助手。我可以帮您分析医疗数据、识别潜在欺诈风险，或者为您起草稽核报告。".to_string())),
+                        (welcome_id, "ai".to_string(), create_rw_signal("你好！我是您的智能稽核助手。我可以帮您分析医疗数据、识别潜在欺诈风险，或者为您起草稽核报告。".to_string())),
                     ]);
-                    msg_id_counter.set(1);
                 }
             }
             set_current_status.set("系统待命中".to_string());
+        process_steps.set(Vec::new());
+        message_steps.update(|m| m.clear());
+        message_timestamps.update(|m| m.clear());
         });
     };
 
@@ -129,19 +174,18 @@ pub fn AgentPage() -> impl IntoView {
     create_effect(move |_| {
         if let Some(Ok(history)) = history_res.get() {
             if !history.is_empty() {
-                // 仅在当前处于初始状态（未发送新提问）时同步历史，防止覆盖正在进行的实时对话
-                let should_sync = messages.with_untracked(|m| m.len() <= 1);
-                if should_sync {
+                // 仅在仍处于初始会话、未切换/新建对话且未发送新提问时同步历史，防止覆盖新对话
+                let can_sync = active_session_id.get_untracked() == initial_session_id
+                    && stream_gen.get_untracked() == 0
+                    && messages.with_untracked(|m| m.len() <= 1);
+                if can_sync {
                     let msgs = history.into_iter()
-                        .enumerate()
-                        .map(|(i, m)| {
+                        .map(|m| {
                             // [V15.6] 角色归一化：由于后端 API 已收敛 role，这里仅做格式适配
-                            (i + 1, m.role, create_rw_signal(m.content))
+                            (alloc_msg_id(), m.role, create_rw_signal(m.content))
                         }).collect::<Vec<_>>();
                     
-                    let next_counter = msgs.len() + 1;
                     messages.set(msgs);
-                    msg_id_counter.set(next_counter);
                     
                     // 加载历史后滚动到底部
                     request_animation_frame(move || scroll_to_bottom());
@@ -199,12 +243,17 @@ pub fn AgentPage() -> impl IntoView {
     let process_message = {
         let runner_clone = process_message_runner.clone();
         move |msg: String| {
+            let req_start_ms = current_epoch_ms();
+            let ask_hms = format_local_hms();
             set_loading.set(true);
             set_current_status.set(String::from("正在分析审计诉求..."));
+            process_steps.set(vec![format!("[{}] 正在分析审计诉求...", ask_hms)]);
 
-            let user_id = msg_id_counter.get_untracked() + 1;
-            let ai_id = user_id + 1;
-            msg_id_counter.set(ai_id);
+            let user_id = alloc_msg_id();
+            let ai_id = alloc_msg_id();
+            message_timestamps.update(|m| {
+                m.insert(user_id, ask_hms);
+            });
 
             let user_sig = create_rw_signal(msg.clone());
             let ai_sig = create_rw_signal(String::new());
@@ -219,6 +268,7 @@ pub fn AgentPage() -> impl IntoView {
 
             let msg_static = msg.clone();
             let next_runner = runner_clone.clone();
+            let my_gen = stream_gen.get_untracked();
 
             spawn_local(async move {
                 use futures::StreamExt;
@@ -229,6 +279,9 @@ pub fn AgentPage() -> impl IntoView {
                         let mut decoder = ProtocolDecoder::new();
 
                         while let Some(chunk_result) = stream.next().await {
+                            if stream_gen.get_untracked() != my_gen {
+                                return;
+                            }
                             if let Err(e) = &chunk_result {
                                 ai_sig.update(|s| s.push_str(&format!("\n\n> [!CAUTION]\n> **网络通信中断**: {}", e)));
                             }
@@ -241,7 +294,17 @@ pub fn AgentPage() -> impl IntoView {
                                             request_animation_frame(move || scroll_to_bottom());
                                         }
                                         AgentEvent::StatusUpdate(status_text) => {
-                                            set_current_status.set(status_text);
+                                            set_current_status.set(status_text.clone());
+                                            process_steps.update(|steps| {
+                                                let trimmed = status_text.trim();
+                                                let last_body = steps.last().map(|s| {
+                                                    s.split_once("] ").map(|(_, body)| body).unwrap_or(s.as_str())
+                                                });
+                                                if !trimmed.is_empty() && last_body != Some(trimmed) {
+                                                    steps.push(format!("[{}] {}", format_local_hms(), trimmed));
+                                                }
+                                            });
+                                            request_animation_frame(move || scroll_to_bottom());
                                         }
                                         AgentEvent::OutOfToken(suggestion) => {
                                             set_token_error_suggest.set(Some(suggestion));
@@ -255,12 +318,18 @@ pub fn AgentPage() -> impl IntoView {
                             }
                         }
 
+                        if stream_gen.get_untracked() != my_gen {
+                            return;
+                        }
                         if let Some(AgentEvent::TextChunk(tail)) = decoder.flush() {
                             ai_sig.update(|s| s.push_str(&tail));
                             request_animation_frame(move || scroll_to_bottom());
                         }
                     }
                     Err(e) => {
+                        if stream_gen.get_untracked() != my_gen {
+                            return;
+                        }
                         let err_str = e.to_string();
                         let error_feedback = if err_str.contains("403") {
                             "[审计权限异常]: 当前模型额度已耗尽 (403)，请切换模型。".to_string()
@@ -277,6 +346,17 @@ pub fn AgentPage() -> impl IntoView {
                     }
                 }
 
+                let elapsed_s = ((current_epoch_ms() - req_start_ms) / 1000.0).max(0.0);
+                let reply_ts = format!("{} · 耗时 {:.1}s", format_local_hms(), elapsed_s);
+                message_timestamps.update(|m| {
+                    m.insert(ai_id, reply_ts);
+                });
+                let final_steps = process_steps.get_untracked();
+                if !final_steps.is_empty() {
+                    message_steps.update(|m| {
+                        m.insert(ai_id, final_steps);
+                    });
+                }
                 set_loading.set(false);
                 set_current_status.set(String::from("系统待命中"));
                 set_sessions_refresh.update(|n| *n += 1);
@@ -324,17 +404,17 @@ pub fn AgentPage() -> impl IntoView {
     ];
 
     view! {
-        <div class="page-container" style="background: #f0f2f5; padding: 24px; height: 100%; display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden;">
+        <div class="page-container" style="background: #000c17; padding: 24px; height: 100%; display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden;">
             <header class="page-header" style="background: transparent; border: none; padding: 0 0 14px 0; display: flex; align-items: center; justify-content: space-between; gap: 16px;">
                 // 左侧标题与主操作
-                <h2 style="font-size: 22px; font-weight: 700; color: #0f172a; display: flex; align-items: center; gap: 14px; margin: 0; white-space: nowrap; flex-shrink: 0;">
+                <h2 style="font-size: 22px; font-weight: 700; color: #f8fafc; display: flex; align-items: center; gap: 14px; margin: 0; white-space: nowrap; flex-shrink: 0;">
                     "智能稽核助手"
                     <button 
                         type="button"
                         on:click=move |_| start_new_chat()
-                        style="background: #2563eb; color: white; border: none; padding: 6px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 4px; transition: all 0.2s; box-shadow: 0 2px 6px rgba(37,99,235,0.25); white-space: nowrap; flex-shrink: 0;"
-                        on:mouse_over=move |e| { let _ = event_target::<web_sys::HtmlElement>(&e).style().set_property("background", "#3b82f6"); }
-                        on:mouse_out=move |e| { let _ = event_target::<web_sys::HtmlElement>(&e).style().set_property("background", "#2563eb"); }
+                        style="background: #1890ff; color: white; border: none; padding: 6px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 4px; transition: all 0.2s; box-shadow: 0 2px 6px rgba(37,99,235,0.25); white-space: nowrap; flex-shrink: 0;"
+                        on:mouse_over=move |e| { let _ = event_target::<web_sys::HtmlElement>(&e).style().set_property("background", "#40a9ff"); }
+                        on:mouse_out=move |e| { let _ = event_target::<web_sys::HtmlElement>(&e).style().set_property("background", "#1890ff"); }
                     >
                         "新对话"
                     </button>
@@ -343,10 +423,10 @@ pub fn AgentPage() -> impl IntoView {
                 // 右侧单行控制组（克制浅色风格，移除调试 HUD 与冗余状态胶囊）
                 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; flex-shrink: 0; margin-left: auto;">
                     // 模型选择下拉框
-                    <div class="model-selector" style="background: #ffffff; padding: 5px 12px; border-radius: 8px; border: 1px solid #cbd5e1; display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
-                        <span style="font-size: 13px; color: #64748b; white-space: nowrap;">"算力模型:"</span>
+                    <div class="model-selector" style="background: #001529; padding: 5px 12px; border-radius: 8px; border: 1px solid #13304d; display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                        <span style="font-size: 13px; color: #94a3b8; white-space: nowrap;">"算力模型:"</span>
                         <select 
-                            style="border: none; background: transparent; font-size: 13px; color: #1e293b; font-weight: 600; cursor: pointer; outline: none; white-space: nowrap;"
+                            style="border: none; background: #001529; font-size: 13px; color: #e2e8f0; font-weight: 600; cursor: pointer; outline: none; white-space: nowrap; color-scheme: dark;"
                             prop:value=move || selected_model.get().unwrap_or_else(|| "auto".to_string())
                             on:change=move |e| {
                                 let val = event_target_value(&e);
@@ -372,7 +452,7 @@ pub fn AgentPage() -> impl IntoView {
                                                 <option 
                                                     value=move || m.id.clone() 
                                                     prop:disabled=is_disabled
-                                                    style=move || if is_disabled { "color: #c0c4cc;" } else { "" }
+                                                    style=move || if is_disabled { "color: #64748b; background: #001529;" } else { "color: #e2e8f0; background: #001529;" }
                                                 >
                                                     {display_name}
                                                 </option> 
@@ -386,33 +466,35 @@ pub fn AgentPage() -> impl IntoView {
                     </div>
 
                     // 单一克制业务状态指示器
-                    <div style="font-size: 13px; color: #475569; background: #ffffff; padding: 5px 12px; border-radius: 8px; border: 1px solid #e2e8f0; display: flex; align-items: center; gap: 6px; white-space: nowrap; flex-shrink: 0;">
+                    <div style="font-size: 13px; color: #94a3b8; background: #001529; padding: 5px 12px; border-radius: 8px; border: 1px solid #13304d; display: flex; align-items: center; gap: 6px; white-space: nowrap; flex-shrink: 0;">
                         {move || if loading.get() {
-                            view! { <i class="el-icon-loading" style="font-size: 13px; color: #2563eb;"></i> }.into_view()
+                            view! { <i class="el-icon-loading" style="font-size: 13px; color: #1890ff;"></i> }.into_view()
                         } else {
                             view! { <span style="width: 7px; height: 7px; border-radius: 50%; background: #22c55e; display: inline-block;"></span> }.into_view()
                         }}
                         <span style="font-weight: 500;">{move || current_status.get()}</span>
                     </div>
 
+                    // 收纳至顶栏右侧，避免悬浮在对话区域右上角遮挡正文
                     <button
                         type="button"
                         class="side-panel-toggle-btn"
+                        style="padding: 5px 12px; border: 1px solid #13304d;"
                         on:click=move |_| set_show_side_panel.update(|v| *v = !*v)
                     >
-                        {move || if show_side_panel.get() { "收起辅助栏" } else { "展开辅助栏" }}
+                        {move || if show_side_panel.get() { "收起辅助栏 »" } else { "« 展开辅助栏" }}
                     </button>
                 </div>
             </header>
 
             <div class="agent-container" style="flex: 1; min-height: 0; height: auto;">
-                <aside class="agent-history-side" style="width: 240px; flex-shrink: 0; background: #ffffff; border-radius: 12px; border: 1px solid #e5e9f2; box-shadow: 0 2px 12px rgba(0,0,0,0.05); display: flex; flex-direction: column; overflow: hidden; z-index: 1; position: relative;">
-                    <div style="padding: 12px 14px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between;">
-                        <span style="font-size: 14px; font-weight: 700; color: #1e293b;">"历史对话"</span>
+                <aside class="agent-history-side" style="width: 240px; flex-shrink: 0; background: #001529; border-radius: 12px; border: 1px solid #13304d; box-shadow: 0 2px 12px rgba(0,0,0,0.35); display: flex; flex-direction: column; overflow: hidden; z-index: 1; position: relative;">
+                    <div style="padding: 12px 14px; border-bottom: 1px solid #13304d; display: flex; align-items: center; justify-content: space-between;">
+                        <span style="font-size: 14px; font-weight: 700; color: #e2e8f0;">"历史对话"</span>
                         <button
                             type="button"
                             on:click=move |_| set_sessions_refresh.update(|n| *n += 1)
-                            style="border: 1px solid #e2e8f0; background: #f8fafc; color: #475569; font-size: 11px; padding: 2px 8px; border-radius: 6px; cursor: pointer;"
+                            style="border: 1px solid #13304d; background: #13304d; color: #94a3b8; font-size: 11px; padding: 2px 8px; border-radius: 6px; cursor: pointer;"
                         >
                             "刷新"
                         </button>
@@ -432,8 +514,8 @@ pub fn AgentPage() -> impl IntoView {
                                     view! {
                                         <>
                                             {(!has_current).then(|| view! {
-                                                <div style="padding: 10px 12px; border-radius: 8px; background: #eff6ff; border: 1px solid #bfdbfe;">
-                                                    <div style="font-size: 13px; font-weight: 600; color: #1d4ed8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">"新对话（当前草稿）"</div>
+                                                <div style="padding: 10px 12px; border-radius: 8px; background: rgba(37,99,235,0.18); border: 1px solid #1d4ed8;">
+                                                    <div style="font-size: 13px; font-weight: 600; color: #93c5fd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">"新对话（当前草稿）"</div>
                                                     <div style="font-size: 11px; color: #60a5fa; margin-top: 2px;">"发送首条消息后自动保存"</div>
                                                 </div>
                                             })}
@@ -450,16 +532,20 @@ pub fn AgentPage() -> impl IntoView {
                                                     } else {
                                                         s.last_message_preview.clone()
                                                     };
+                                                    let time_txt = crate::utils::format::format_session_time(&s.updated_at);
                                                     let item_style = if is_active {
-                                                        "padding: 10px 12px; border-radius: 8px; background: #eff6ff; border: 1px solid #bfdbfe; cursor: pointer; display: flex; align-items: flex-start; justify-content: space-between; gap: 6px;"
+                                                        "padding: 10px 12px; border-radius: 8px; background: rgba(37,99,235,0.18); border: 1px solid #1d4ed8; cursor: pointer; display: flex; align-items: flex-start; justify-content: space-between; gap: 6px;"
                                                     } else {
-                                                        "padding: 10px 12px; border-radius: 8px; background: #f8fafc; border: 1px solid transparent; cursor: pointer; display: flex; align-items: flex-start; justify-content: space-between; gap: 6px;"
+                                                        "padding: 10px 12px; border-radius: 8px; background: #0a2038; border: 1px solid transparent; cursor: pointer; display: flex; align-items: flex-start; justify-content: space-between; gap: 6px;"
                                                     };
                                                     view! {
                                                         <div style=item_style on:click=move |_| switch_session(sid_click.clone())>
                                                             <div style="min-width: 0; flex: 1;">
-                                                                <div style="font-size: 13px; font-weight: 600; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{title_txt}</div>
+                                                                <div style="font-size: 13px; font-weight: 600; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{title_txt}</div>
                                                                 <div style="font-size: 11px; color: #64748b; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{preview_txt}</div>
+                                                                {(!time_txt.is_empty()).then(|| view! {
+                                                                    <div style="font-size: 10.5px; color: #7c93ad; margin-top: 4px; font-variant-numeric: tabular-nums;">{time_txt}</div>
+                                                                })}
                                                             </div>
                                                             <button
                                                                 type="button"
@@ -497,8 +583,9 @@ pub fn AgentPage() -> impl IntoView {
                         <For
                             each=move || messages.get()
                             key=|m| m.0
-                            children=move |(_id, sender, content_sig)| {
+                            children=move |(msg_id, sender, content_sig)| {
                                 let class = if sender == "ai" { "chat-bubble bubble-ai" } else { "chat-bubble bubble-user" };
+                                let is_ai = sender == "ai";
 
                                 // [P1 优化] 缓存渲染结果
                                 // 流式回答期间同一帧可能多次访问 inner_html，create_memo
@@ -508,7 +595,36 @@ pub fn AgentPage() -> impl IntoView {
                                 });
 
                                 view! {
-                                    <div class=class>
+                                    // 流式首字到达前隐藏空 AI 占位气泡，避免与底部加载气泡同时出现“双气泡”
+                                    <div
+                                        class=class
+                                        style=move || if is_ai && content_sig.get().trim().is_empty() { "display: none;" } else { "" }
+                                    >
+                                        {move || {
+                                            if !is_ai {
+                                                return None;
+                                            }
+                                            let steps = message_steps.get().get(&msg_id).cloned().unwrap_or_default();
+                                            if steps.is_empty() {
+                                                return None;
+                                            }
+                                            let count = steps.len();
+                                            Some(view! {
+                                                <details style="margin-bottom: 10px; padding: 6px 10px; border-radius: 8px; background: rgba(64, 158, 255, 0.08); border: 1px solid rgba(64, 158, 255, 0.18); font-size: 0.82em; color: #8c9db5;">
+                                                    <summary style="cursor: pointer; user-select: none; color: #69b1ff; font-weight: 500;">
+                                                        {format!("已完成 {} 步核查处理流程", count)}
+                                                    </summary>
+                                                    <div style="margin-top: 6px; display: flex; flex-direction: column; gap: 4px; padding-left: 4px;">
+                                                        {steps.into_iter().map(|st| view! {
+                                                            <div style="display: flex; align-items: center; gap: 6px;">
+                                                                <span style="color: #52c41a; font-weight: 700;">"✓"</span>
+                                                                <span>{st}</span>
+                                                            </div>
+                                                        }).collect_view()}
+                                                    </div>
+                                                </details>
+                                            })
+                                        }}
                                         <div
                                             class="chat-content markdown-content"
                                             // [P0 修复 XSS] 对 AI 返回的 markdown 渲染结果进行 HTML 白名单过滤
@@ -521,9 +637,16 @@ pub fn AgentPage() -> impl IntoView {
                                                         if let Some(href) = anchor_el.get_attribute("href") {
                                                             if let Some(idx) = href.find("#cite:") {
                                                                 ev.prevent_default();
+                                                                ev.stop_propagation();
                                                                 let cid = href[idx + "#cite:".len()..].trim().to_string();
                                                                 if !cid.is_empty() {
                                                                     open_citation(cid);
+                                                                }
+                                                            } else if href.contains("/knowledge-base/files/") {
+                                                                ev.prevent_default();
+                                                                ev.stop_propagation();
+                                                                if let Some(win) = web_sys::window() {
+                                                                    let _ = win.open_with_url_and_target(&href, "_blank");
                                                                 }
                                                             }
                                                         }
@@ -531,21 +654,64 @@ pub fn AgentPage() -> impl IntoView {
                                                 }
                                             }
                                         ></div>
+                                        {move || {
+                                            message_timestamps.get().get(&msg_id).cloned().map(|ts| view! {
+                                                <div style=if is_ai {
+                                                    "margin-top: 8px; font-size: 0.74em; color: #6c7f99; text-align: left; user-select: none;"
+                                                } else {
+                                                    "margin-top: 6px; font-size: 0.74em; color: rgba(255, 255, 255, 0.55); text-align: right; user-select: none;"
+                                                }>
+                                                    {ts}
+                                                </div>
+                                            })
+                                        }}
                                     </div>
                                 }
                             }
                         />
 
-                        // [V4.5.9] 全局式加载指示器：确保永远处于消息列表最底部，且全局唯一
+                        // [V4.5.9] 全局式加载指示器：实时步骤时间线，确保永远处于消息列表最底部
                         {move || loading.get().then(|| view! {
-                            <div class="chat-bubble bubble-ai" style="margin-bottom: 24px; width: fit-content;">
-                                <div class="loading-content-placeholder" style="display: flex; align-items: center; gap: 8px;">
-                                    <span class="typing-text" style="font-size: 0.85em; opacity: 0.7; color: #409eff; font-weight: 600;">"引擎正在深度审计中..."</span>
-                                    <div class="dot-jump">
-                                        <span class="typing-dot" style="background: #409eff"></span>
-                                        <span class="typing-dot" style="background: #409eff; animation-delay: 0.2s"></span>
-                                        <span class="typing-dot" style="background: #409eff; animation-delay: 0.4s"></span>
-                                    </div>
+                            <div class="chat-bubble bubble-ai" style="margin-bottom: 24px; width: fit-content; max-width: 78%;">
+                                <div class="loading-steps-timeline" style="display: flex; flex-direction: column; gap: 6px;">
+                                    {move || {
+                                        let steps = process_steps.get();
+                                        let items = if steps.is_empty() {
+                                            let st = current_status.get();
+                                            if st.trim().is_empty() || st == "系统待命中" {
+                                                vec!["引擎正在深度审计中...".to_string()]
+                                            } else {
+                                                vec![st]
+                                            }
+                                        } else {
+                                            steps
+                                        };
+                                        let total = items.len();
+                                        items.into_iter().enumerate().map(|(idx, step_text)| {
+                                            let is_last = idx + 1 == total;
+                                            if is_last {
+                                                view! {
+                                                    <div class="loading-content-placeholder" style="display: flex; align-items: center; gap: 8px;">
+                                                        <span class="typing-text" style="font-size: 0.85em; opacity: 0.85; color: #409eff; font-weight: 600;">
+                                                            {step_text}
+                                                        </span>
+                                                        <div class="dot-jump">
+                                                            <span class="typing-dot" style="background: #409eff"></span>
+                                                            <span class="typing-dot" style="background: #409eff; animation-delay: 0.2s"></span>
+                                                            <span class="typing-dot" style="background: #409eff; animation-delay: 0.4s"></span>
+                                                        </div>
+                                                    </div>
+                                                }.into_view()
+                                            } else {
+                                                view! {
+                                                    <div style="display: flex; align-items: center; gap: 6px; font-size: 0.8em; opacity: 0.65; color: #8c9db5;">
+                                                        <span style="color: #52c41a; font-weight: 700;">"✓"</span>
+                                                        <span>{step_text}</span>
+                                                    </div>
+                                                }.into_view()
+                                            }
+                                        }).collect_view()
+                                    }}
                                 </div>
                             </div>
                         })}
@@ -584,7 +750,7 @@ pub fn AgentPage() -> impl IntoView {
                             <button 
                                 type="submit"
                                 class="btn btn-primary" 
-                                style="background: #2563eb; border-color: #2563eb; border-radius: 20px; padding: 0 24px;"
+                                style="background: #1890ff; border-color: #1890ff; border-radius: 20px; padding: 0 24px;"
                             >
                                 {move || {
                                     let q_len = pending_queue.get().len();
@@ -629,14 +795,14 @@ pub fn AgentPage() -> impl IntoView {
                             <div class="action-chips">
                                 <span
                                     class="chip"
-                                    style="background: #f6ffed; border-color: #b7eb8f; color: #52c41a;"
+                                    style="background: rgba(16,185,129,0.12); border-color: rgba(16,185,129,0.4); color: #34d399;"
                                     on:click=move |_| set_input_val.set("请检索最新医保基金监管相关政策法规条款。".to_string())
                                 >
                                     "最新监管政策"
                                 </span>
                                 <span
                                     class="chip"
-                                    style="background: #fff7e6; border-color: #ffd591; color: #fa8c16;"
+                                    style="background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.4); color: #fbbf24;"
                                     on:click=move |_| set_input_val.set("请查询地方医保行政处罚裁量基准。".to_string())
                                 >
                                     "地方裁量基准"
@@ -815,6 +981,22 @@ pub fn AgentPage() -> impl IntoView {
                                                     <div style="background: #f8fafc; border-left: 4px solid #2563eb; border-radius: 6px; padding: 14px; font-size: 13px; color: #1e293b; line-height: 1.7; white-space: pre-wrap;">
                                                         {snippet_text}
                                                     </div>
+                                                    {detail.file_url.clone().map(|url| {
+                                                        let btn_label = match detail.page_num {
+                                                            Some(p) => format!("📄 打开原文档精准定位（第 {} 页）↗", p),
+                                                            None => "📄 打开知识库原文档 ↗".to_string(),
+                                                        };
+                                                        view! {
+                                                            <a
+                                                                href=url
+                                                                target="_blank"
+                                                                rel="external noopener noreferrer"
+                                                                style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 14px; background: #2563eb; color: #ffffff; border-radius: 8px; font-size: 13px; font-weight: 600; text-decoration: none;"
+                                                            >
+                                                                {btn_label}
+                                                            </a>
+                                                        }
+                                                    })}
                                                     {detail.page_context.map(|ctx| view! {
                                                         <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; background: #fff;">
                                                             <div style="font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 6px;">"原文档当页上下文"</div>

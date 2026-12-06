@@ -135,6 +135,8 @@ pub fn render_markdown(text: &str) -> String {
                              .replace("</EvidenceLink>", "</span></div>");
     }
 
+    processed = format_policy_basis_blocks(&processed);
+
     let parser = Parser::new_ext(&processed, options);
     let mut html_output = String::new();
     html::push_html(&mut html_output, parser);
@@ -151,6 +153,179 @@ fn extract_attr(tag: &str, attr: &str) -> Option<String> {
         }
     }
     None
+}
+
+/// 将单行紧凑的「政策依据」及同类分号密集结构化字段（如法律依据、违规事实、处置建议等）
+/// 格式化为结构化卡片与分条列表，提升长法规条文与稽核结论的可读性。
+fn format_policy_basis_blocks(input: &str) -> String {
+    let mut out = Vec::new();
+    let mut in_code_fence = false;
+
+    for line in input.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with("```") {
+            in_code_fence = !in_code_fence;
+            out.push(line.to_string());
+            continue;
+        }
+        if in_code_fence {
+            out.push(line.to_string());
+            continue;
+        }
+
+        if let Some((label, body, always_card)) = extract_structured_field(trimmed) {
+            let clauses = split_top_level_semicolons(body);
+            if clauses.is_empty() || (!always_card && clauses.len() < 2) {
+                out.push(line.to_string());
+                continue;
+            }
+            let inner_html = if clauses.len() == 1 {
+                format!("<div class=\"policy-basis-body\">{}</div>", render_inline_markdown(&clauses[0]))
+            } else {
+                let items: String = clauses
+                    .iter()
+                    .map(|c| format!("<li>{}</li>", render_inline_markdown(c)))
+                    .collect();
+                format!("<ul class=\"policy-basis-list\">{}</ul>", items)
+            };
+            // 前后留空行，确保 pulldown_cmark 将其识别为独立 HTML 块而非包裹在 <p> 内
+            out.push(String::new());
+            out.push(format!(
+                "<div class=\"policy-basis-card\"><div class=\"policy-basis-header\">{}</div>{}</div>",
+                label, inner_html
+            ));
+            out.push(String::new());
+        } else {
+            out.push(line.to_string());
+        }
+    }
+
+    out.join("\n")
+}
+
+/// 剥离行首可选的 Markdown 列表或引用前缀（如 `- `、`* `、`> `、`1. `）。
+fn strip_markdown_line_prefix(mut s: &str) -> &str {
+    loop {
+        let prev = s;
+        s = s.trim_start();
+        if let Some(rest) = s.strip_prefix("> ") {
+            s = rest;
+            continue;
+        }
+        if let Some(rest) = s.strip_prefix("- ").or_else(|| s.strip_prefix("* ")) {
+            s = rest;
+            continue;
+        }
+        // 处理有序列表前缀如 `1. `、`2. `
+        if let Some(dot_idx) = s.find(". ") {
+            if dot_idx > 0 && dot_idx <= 3 && s[..dot_idx].chars().all(|c| c.is_ascii_digit()) {
+                s = &s[dot_idx + 2..];
+                continue;
+            }
+        }
+        if s == prev {
+            break;
+        }
+    }
+    s.trim_start()
+}
+
+/// 提取结构化字段名、正文及是否单条也强制卡片化。
+fn extract_structured_field(trimmed_line: &str) -> Option<(&'static str, &str, bool)> {
+    // (标签名, 是否单条也渲染为卡片)
+    const FIELD_SPECS: &[(&str, bool)] = &[
+        ("政策依据", true),
+        ("法律依据", true),
+        ("法规依据", true),
+        ("处罚依据", true),
+        ("裁量基准", true),
+        ("核查结论", false),
+        ("审计结论", false),
+        ("违规事实", false),
+        ("主要问题", false),
+        ("核查要点", false),
+        ("核查建议", false),
+        ("处置建议", false),
+        ("整改要求", false),
+        ("风险提示", false),
+    ];
+
+    let normalized = strip_markdown_line_prefix(trimmed_line);
+
+    for &(label, always_card) in FIELD_SPECS {
+        // 匹配 `**标签：**` / `**标签:**` / `**标签**：` / `**标签**:` / `标签：` / `标签:`
+        let rest_opt = if let Some(after_bold) = normalized.strip_prefix("**").and_then(|s| s.strip_prefix(label)) {
+            after_bold
+                .strip_prefix("：**")
+                .or_else(|| after_bold.strip_prefix(":**"))
+                .or_else(|| after_bold.strip_prefix("**："))
+                .or_else(|| after_bold.strip_prefix("**:"))
+        } else if let Some(after_plain) = normalized.strip_prefix(label) {
+            after_plain
+                .strip_prefix('：')
+                .or_else(|| after_plain.strip_prefix(':'))
+        } else {
+            None
+        };
+
+        if let Some(rest) = rest_opt {
+            let body = rest.trim();
+            if !body.is_empty() {
+                return Some((label, body, always_card));
+            }
+        }
+    }
+    None
+}
+
+/// 仅在括号与引号嵌套深度为 0 时按中文分号 `；` 切分条款，避免误切引文内部标点。
+fn split_top_level_semicolons(text: &str) -> Vec<String> {
+    let mut parts = Vec::new();
+    let mut paren_depth = 0usize;
+    let mut book_depth = 0usize;
+    let mut in_single_quote = false;
+    let mut in_double_quote = false;
+    let mut start = 0usize;
+
+    for (idx, ch) in text.char_indices() {
+        match ch {
+            '（' | '(' | '[' | '【' => paren_depth += 1,
+            '）' | ')' | ']' | '】' => paren_depth = paren_depth.saturating_sub(1),
+            '《' => book_depth += 1,
+            '》' => book_depth = book_depth.saturating_sub(1),
+            '\'' => in_single_quote = !in_single_quote,
+            '"' => in_double_quote = !in_double_quote,
+            '‘' => in_single_quote = true,
+            '’' => in_single_quote = false,
+            '“' => in_double_quote = true,
+            '”' => in_double_quote = false,
+            '；' if paren_depth == 0 && book_depth == 0 && !in_single_quote && !in_double_quote => {
+                let seg = text[start..idx].trim();
+                if !seg.is_empty() {
+                    parts.push(seg.to_string());
+                }
+                start = idx + ch.len_utf8();
+            }
+            _ => {}
+        }
+    }
+
+    let tail = text[start..].trim();
+    if !tail.is_empty() {
+        parts.push(tail.to_string());
+    }
+    parts
+}
+
+/// 渲染行内 Markdown（保留引文角标链接与加粗样式，去掉外层 `<p>` 包裹）。
+fn render_inline_markdown(text: &str) -> String {
+    let rendered = render_markdown_basic(text);
+    let trimmed = rendered.trim();
+    trimmed
+        .strip_prefix("<p>")
+        .and_then(|s| s.strip_suffix("</p>"))
+        .unwrap_or(trimmed)
+        .to_string()
 }
 
 #[cfg(test)]
@@ -258,5 +433,34 @@ mod tests {
         let md = "文本[[[ENGINE: 截断";
         let html = render_markdown(md);
         assert!(html.contains("文本"));
+    }
+
+    #[test]
+    fn test_policy_basis_formats_semicolon_clauses_into_list() {
+        let md = "**政策依据:** 《医疗保障基金使用监督管理条例》（国务院令[735]号）第十九条；《医疗保障基金使用监督管理条例》第十五条第二款关于'以虚构医药服务；伪造文书'的禁止性规定；另参照《管理办法》（医保发[2022]25号）第八条[1](#cite:c1)";
+        let html = crate::utils::sanitize::sanitize_html(&render_markdown(md));
+        assert!(html.contains("policy-basis-card"), "应渲染政策依据卡片: {}", html);
+        assert!(html.contains("policy-basis-list"), "多条法规应渲染为分条列表: {}", html);
+        assert_eq!(html.matches("<li>").count(), 3, "引号内的分号不应被错误切分: {}", html);
+        assert!(html.contains("href=\"#cite:c1\""), "引文角标链接应保留: {}", html);
+    }
+
+    #[test]
+    fn test_policy_basis_single_clause_renders_body() {
+        let md = "**政策依据：** 《医疗保障基金使用监督管理条例》第十九条。";
+        let html = render_markdown(md);
+        assert!(html.contains("policy-basis-card"));
+        assert!(html.contains("policy-basis-body"));
+        assert!(!html.contains("policy-basis-list"));
+    }
+
+    #[test]
+    fn test_structured_field_list_prefix_and_multi_clause_suggestion() {
+        let md = "- **核查建议：** 调取近三个月门诊处方明细；核对特慢病患者跨院就诊频次；约谈相关责任医师。\n> **核查结论：** 暂未发现异常。";
+        let html = render_markdown(md);
+        assert!(html.contains("policy-basis-header\">核查建议</div>"), "带列表前缀的核查建议应卡片化: {}", html);
+        assert_eq!(html.matches("<li>").count(), 3, "三条建议应拆分为列表: {}", html);
+        assert!(!html.contains("policy-basis-header\">核查结论</div>"), "单句核查结论不应过度卡片化: {}", html);
+        assert!(html.contains("暂未发现异常。"));
     }
 }

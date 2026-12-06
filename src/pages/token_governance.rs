@@ -228,28 +228,37 @@ pub fn TokenGovernancePage() -> impl IntoView {
                     let blacklisted_nodes = nodes.iter().filter(|n| n.status == "BLACKLISTED").count();
 
                     // Calculate provider shares
+                    let mut ppio_tokens = 0u64;
                     let mut volc_tokens = 0u64;
                     let mut bailian_tokens = 0u64;
                     let mut deepseek_tokens = 0u64;
+                    let mut other_tokens = 0u64;
 
                     for n in &nodes {
                         let id_lower = n.id.to_lowercase();
-                        if id_lower.contains("volc") || id_lower.contains("doubao") || n.provider == "火山引擎" {
+                        let prov_lower = n.provider.to_lowercase();
+                        if id_lower.contains("ppio") || prov_lower == "ppio" {
+                            ppio_tokens += n.daily_tokens;
+                        } else if id_lower.contains("volc") || id_lower.contains("doubao") || n.provider == "火山引擎" {
                             volc_tokens += n.daily_tokens;
+                        } else if id_lower.contains("qwen") || id_lower.contains("bailian") || id_lower.contains("dashscope") || n.provider == "阿里云百炼" {
+                            bailian_tokens += n.daily_tokens;
                         } else if id_lower.contains("deepseek") || n.provider == "DeepSeek" {
                             deepseek_tokens += n.daily_tokens;
                         } else {
-                            bailian_tokens += n.daily_tokens;
+                            other_tokens += n.daily_tokens;
                         }
                     }
 
-                    let grand_total = (volc_tokens + bailian_tokens + deepseek_tokens) as f64;
-                    let (volc_pct, bailian_pct, ds_pct) = if grand_total > 0.0 {
-                        (volc_tokens as f64 / grand_total * 100.0,
+                    let grand_total = (ppio_tokens + volc_tokens + bailian_tokens + deepseek_tokens + other_tokens) as f64;
+                    let (ppio_pct, volc_pct, bailian_pct, ds_pct, other_pct) = if grand_total > 0.0 {
+                        (ppio_tokens as f64 / grand_total * 100.0,
+                         volc_tokens as f64 / grand_total * 100.0,
                          bailian_tokens as f64 / grand_total * 100.0,
-                         deepseek_tokens as f64 / grand_total * 100.0)
+                         deepseek_tokens as f64 / grand_total * 100.0,
+                         other_tokens as f64 / grand_total * 100.0)
                     } else {
-                        (0.0, 0.0, 0.0)
+                        (0.0, 0.0, 0.0, 0.0, 0.0)
                     };
 
                     // Budget Execution
@@ -301,19 +310,29 @@ pub fn TokenGovernancePage() -> impl IntoView {
                                             <svg viewBox="0 0 36 36" style="transform: rotate(-90deg); width: 100%; height: 100%;">
                                                 <circle cx="18" cy="18" r="15.915" fill="none" stroke="#1e293b" stroke-width="4.2"/>
                                                 
+                                                // PPIO segment (cyan)
+                                                {if ppio_pct > 0.0 {
+                                                    let stroke_dash = format!("{:.1} {:.1}", ppio_pct, 100.0 - ppio_pct);
+                                                    Some(view! {
+                                                        <circle cx="18" cy="18" r="15.915" fill="none" stroke="#38bdf8" stroke-width="4.2"
+                                                                stroke-dasharray=stroke_dash stroke-dashoffset="0"/>
+                                                    })
+                                                } else { None }}
+
                                                 // Volcengine segment (red)
                                                 {if volc_pct > 0.0 {
                                                     let stroke_dash = format!("{:.1} {:.1}", volc_pct, 100.0 - volc_pct);
+                                                    let offset = -ppio_pct;
                                                     Some(view! {
                                                         <circle cx="18" cy="18" r="15.915" fill="none" stroke="#ef4444" stroke-width="4.2"
-                                                                stroke-dasharray=stroke_dash stroke-dashoffset="0"/>
+                                                                stroke-dasharray=stroke_dash stroke-dashoffset=offset.to_string()/>
                                                     })
                                                 } else { None }}
 
                                                 // Bailian segment (green)
                                                 {if bailian_pct > 0.0 {
                                                     let stroke_dash = format!("{:.1} {:.1}", bailian_pct, 100.0 - bailian_pct);
-                                                    let offset = -volc_pct;
+                                                    let offset = -(ppio_pct + volc_pct);
                                                     Some(view! {
                                                         <circle cx="18" cy="18" r="15.915" fill="none" stroke="#10b981" stroke-width="4.2"
                                                                 stroke-dasharray=stroke_dash stroke-dashoffset=offset.to_string()/>
@@ -323,9 +342,19 @@ pub fn TokenGovernancePage() -> impl IntoView {
                                                 // DeepSeek segment (purple/blue)
                                                 {if ds_pct > 0.0 {
                                                     let stroke_dash = format!("{:.1} {:.1}", ds_pct, 100.0 - ds_pct);
-                                                    let offset = -(volc_pct + bailian_pct);
+                                                    let offset = -(ppio_pct + volc_pct + bailian_pct);
                                                     Some(view! {
                                                         <circle cx="18" cy="18" r="15.915" fill="none" stroke="#818cf8" stroke-width="4.2"
+                                                                stroke-dasharray=stroke_dash stroke-dashoffset=offset.to_string()/>
+                                                    })
+                                                } else { None }}
+
+                                                // Other segment (amber)
+                                                {if other_pct > 0.0 {
+                                                    let stroke_dash = format!("{:.1} {:.1}", other_pct, 100.0 - other_pct);
+                                                    let offset = -(ppio_pct + volc_pct + bailian_pct + ds_pct);
+                                                    Some(view! {
+                                                        <circle cx="18" cy="18" r="15.915" fill="none" stroke="#fbbf24" stroke-width="4.2"
                                                                 stroke-dasharray=stroke_dash stroke-dashoffset=offset.to_string()/>
                                                     })
                                                 } else { None }}
@@ -333,6 +362,13 @@ pub fn TokenGovernancePage() -> impl IntoView {
                                         </div>
 
                                         <div class="provider-legend" style="flex: 1;">
+                                            <div class="legend-item">
+                                                <span style="display:flex; align-items:center; gap:8px;">
+                                                    <span class="legend-color" style="background: #38bdf8;"></span>
+                                                    <span>"PPIO"</span>
+                                                </span>
+                                                <span style="font-weight:600; font-family:monospace;">{format!("{:.1}% ({})", ppio_pct, format_tokens(ppio_tokens))}</span>
+                                            </div>
                                             <div class="legend-item">
                                                 <span style="display:flex; align-items:center; gap:8px;">
                                                     <span class="legend-color" style="background: #ef4444;"></span>
@@ -354,6 +390,17 @@ pub fn TokenGovernancePage() -> impl IntoView {
                                                 </span>
                                                 <span style="font-weight:600; font-family:monospace;">{format!("{:.1}% ({})", ds_pct, format_tokens(deepseek_tokens))}</span>
                                             </div>
+                                            {if other_tokens > 0 {
+                                                Some(view! {
+                                                    <div class="legend-item">
+                                                        <span style="display:flex; align-items:center; gap:8px;">
+                                                            <span class="legend-color" style="background: #fbbf24;"></span>
+                                                            <span>"其他"</span>
+                                                        </span>
+                                                        <span style="font-weight:600; font-family:monospace;">{format!("{:.1}% ({})", other_pct, format_tokens(other_tokens))}</span>
+                                                    </div>
+                                                })
+                                            } else { None }}
                                         </div>
                                     </div>
                                 </div>

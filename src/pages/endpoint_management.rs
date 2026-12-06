@@ -506,10 +506,12 @@ pub fn EndpointManagementPage() -> impl IntoView {
 
                     // Apply current filters
                     let filter = current_filter.get();
-                    if filter == "volcengine" {
+                    if filter == "ppio" {
+                        nodes.retain(|n| n.id.to_lowercase().contains("ppio") || n.provider.eq_ignore_ascii_case("ppio"));
+                    } else if filter == "volcengine" {
                         nodes.retain(|n| n.id.to_lowercase().contains("volc") || n.id.to_lowercase().contains("doubao") || n.provider == "火山引擎");
                     } else if filter == "bailian" {
-                        nodes.retain(|n| n.id.to_lowercase().contains("bailian") || n.id.to_lowercase().contains("deepseek") || n.provider == "阿里云百炼" || n.provider == "DeepSeek" || n.provider == "dashscope");
+                        nodes.retain(|n| n.id.to_lowercase().contains("bailian") || n.id.to_lowercase().contains("qwen") || n.id.to_lowercase().contains("deepseek") || n.provider == "阿里云百炼" || n.provider == "DeepSeek" || n.provider == "dashscope");
                     } else if filter == "blacklisted" {
                         nodes.retain(|n| n.status == "BLACKLISTED");
                     }
@@ -550,6 +552,7 @@ pub fn EndpointManagementPage() -> impl IntoView {
                             <div class="filter-bar">
                                 <div class="filter-tabs">
                                     <button class=move || if current_filter.get() == "all" { "filter-tab active" } else { "filter-tab" } on:click=move |_| set_current_filter.set("all".to_string())>"全部端点"</button>
+                                    <button class=move || if current_filter.get() == "ppio" { "filter-tab active" } else { "filter-tab" } on:click=move |_| set_current_filter.set("ppio".to_string())>"PPIO"</button>
                                     <button class=move || if current_filter.get() == "volcengine" { "filter-tab active" } else { "filter-tab" } on:click=move |_| set_current_filter.set("volcengine".to_string())>"火山引擎"</button>
                                     <button class=move || if current_filter.get() == "bailian" { "filter-tab active" } else { "filter-tab" } on:click=move |_| set_current_filter.set("bailian".to_string())>"阿里云百炼"</button>
                                     <button class=move || if current_filter.get() == "blacklisted" { "filter-tab active" } else { "filter-tab" } on:click=move |_| set_current_filter.set("blacklisted".to_string())>"异常熔断"</button>
@@ -578,19 +581,31 @@ pub fn EndpointManagementPage() -> impl IntoView {
                                     }.into_view()
                                 } else {
                                     nodes.into_iter().map(|node| {
-                                        let platform_class = if node.id.to_lowercase().contains("volc") || node.id.to_lowercase().contains("doubao") || node.provider == "火山引擎" {
+                                        let id_lower = node.id.to_lowercase();
+                                        let is_ppio = id_lower.contains("ppio") || node.provider.eq_ignore_ascii_case("ppio");
+                                        let is_volc = id_lower.contains("volc") || id_lower.contains("doubao") || node.provider == "火山引擎";
+                                        let is_bailian = id_lower.contains("qwen") || id_lower.contains("bailian") || id_lower.contains("dashscope") || node.provider == "阿里云百炼";
+                                        let is_ds = id_lower.contains("deepseek") || node.provider == "DeepSeek";
+
+                                        let platform_class = if is_ppio {
+                                            "platform-tag tag-deepseek"
+                                        } else if is_volc {
                                             "platform-tag tag-volcengine"
-                                        } else if node.id.to_lowercase().contains("deepseek") || node.provider == "DeepSeek" {
+                                        } else if is_ds {
                                             "platform-tag tag-deepseek"
                                         } else {
                                             "platform-tag tag-bailian"
                                         };
-                                        let platform_label = if node.id.to_lowercase().contains("volc") || node.id.to_lowercase().contains("doubao") || node.provider == "火山引擎" {
+                                        let platform_label = if is_ppio {
+                                            "PPIO"
+                                        } else if is_volc {
                                             "火山引擎"
-                                        } else if node.id.to_lowercase().contains("deepseek") || node.provider == "DeepSeek" {
+                                        } else if is_bailian {
+                                            "阿里云百炼"
+                                        } else if is_ds {
                                             "DeepSeek"
                                         } else {
-                                            "阿里云百炼"
+                                            "其他平台"
                                         };
 
                                         let status_class = format!("status-pill {}", node.status);
@@ -631,7 +646,10 @@ pub fn EndpointManagementPage() -> impl IntoView {
                                                 </div>
                                                 <div class="stat-row">
                                                     <span class="stat-label">"调度权重"</span>
-                                                    <span class="stat-value">{if node.tier == 1 { "核心 (100)" } else { "备份 (30)" }}</span>
+                                                    <span class="stat-value">{
+                                                        let w = node.weight.unwrap_or(if node.tier == 1 { 100 } else { 30 });
+                                                        if node.tier == 1 { format!("核心 ({})", w) } else { format!("备份 ({})", w) }
+                                                    }</span>
                                                 </div>
                                                 <div class="stat-row">
                                                     <span class="stat-label">"物理节点耗时"</span>
@@ -657,7 +675,7 @@ pub fn EndpointManagementPage() -> impl IntoView {
                                                         <span class="prediction-value" style=format!("color: {}", rounds_color)>{burnout_val}</span>
                                                     </div>
                                                     <div class="prediction-sub">
-                                                        "基于标准医保审计任务平均消耗 4.5k Tokens 进行神经网络容量仿真测算。"
+                                                        "按标准医保审计任务平均消耗 4.5k Tokens 估算剩余可用轮次。"
                                                     </div>
                                                 </div>
 

@@ -436,6 +436,8 @@ pub struct UsageNode {
     pub id: String,
     pub provider: String,
     pub tier: i32,
+    #[serde(default)]
+    pub weight: Option<i32>,
     pub status: String,
     pub daily_tokens: u64,
     pub daily_requests: u64,
@@ -530,10 +532,20 @@ pub struct L0WorkingStats {
     pub backend: String,
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
 pub struct LayerStatus {
     pub status: String,
     pub backend: String,
+    #[serde(default)]
+    pub total_items: Option<usize>,
+    #[serde(default)]
+    pub hits: Option<usize>,
+    #[serde(default)]
+    pub misses: Option<usize>,
+    #[serde(default)]
+    pub hit_rate: Option<f64>,
+    #[serde(default)]
+    pub storage_size_bytes: Option<u64>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -854,6 +866,8 @@ pub struct CitationDetail {
     pub snippet: String,
     pub content_hash: String,
     pub page_context: Option<String>,
+    pub source_file: Option<String>,
+    pub file_url: Option<String>,
 }
 
 /// 按 citation_id 拉取完整法规/文档引文原文摘录与页上下文

@@ -3,10 +3,22 @@ use leptos_router::*;
 
 #[component]
 pub fn Sidebar() -> impl IntoView {
+    let (collapsed, set_collapsed) = create_signal(false);
+
     view! {
-        <aside class="sidebar">
+        <aside class="sidebar" class:collapsed=move || collapsed.get()>
             <div class="sidebar-logo">
-                "全生命周期"<span>"稽核平台"</span>
+                <div class="sidebar-logo-text">
+                    "全生命周期"<span>"稽核平台"</span>
+                </div>
+                <button
+                    type="button"
+                    class="sidebar-collapse-btn"
+                    title=move || if collapsed.get() { "展开侧边栏" } else { "收起侧边栏" }
+                    on:click=move |_| set_collapsed.update(|v| *v = !*v)
+                >
+                    {move || if collapsed.get() { "»" } else { "«" }}
+                </button>
             </div>
             <crate::components::tenant_selector::TenantSelector />
             <nav class="menu-list">

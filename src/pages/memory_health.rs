@@ -1,6 +1,28 @@
 use leptos::*;
 use leptos_router::A;
-use crate::api::client::{get_memory_stats, trigger_memory_gc, MemoryStatsResponse, MemoryStatsData};
+use crate::api::client::{get_memory_stats, trigger_memory_gc, LayerStatus, MemoryStatsResponse, MemoryStatsData};
+
+fn format_bytes(bytes: u64) -> String {
+    if bytes < 1024 {
+        format!("{} B", bytes)
+    } else if bytes < 1024 * 1024 {
+        format!("{:.1} KB", bytes as f64 / 1024.0)
+    } else if bytes < 1024 * 1024 * 1024 {
+        format!("{:.1} MB", bytes as f64 / (1024.0 * 1024.0))
+    } else {
+        format!("{:.2} GB", bytes as f64 / (1024.0 * 1024.0 * 1024.0))
+    }
+}
+
+fn format_layer_sub(layer: &LayerStatus) -> String {
+    if layer.total_items.is_some() {
+        let hit_pct = layer.hit_rate.unwrap_or(0.0) * 100.0;
+        let size_str = format_bytes(layer.storage_size_bytes.unwrap_or(0));
+        format!("{} · 命中率 {:.1}% · {}", layer.status, hit_pct, size_str)
+    } else {
+        layer.status.clone()
+    }
+}
 
 #[component]
 pub fn MemoryHealthPage() -> impl IntoView {
@@ -65,36 +87,6 @@ pub fn MemoryHealthPage() -> impl IntoView {
             }
             set_gc_running.set(false);
         });
-    };
-
-    // Default simulation data for offline/fallback mode
-    let get_fallback_data = || MemoryStatsData {
-        memory_mode: "LOCAL".to_string(),
-        layers: crate::api::client::MemoryLayers {
-            l0_working: crate::api::client::L0WorkingStats {
-                active: 12,
-                expired_pending_gc: 3,
-                backend: "In-Process (LRU Cache)".to_string(),
-            },
-            l1_semantic: crate::api::client::LayerStatus {
-                status: "ONLINE".to_string(),
-                backend: "FAISS Vector DB".to_string(),
-            },
-            l2_episodic: crate::api::client::LayerStatus {
-                status: "ONLINE".to_string(),
-                backend: "SQLite DB".to_string(),
-            },
-            l3_perceptual: crate::api::client::LayerStatus {
-                status: "ONLINE".to_string(),
-                backend: "CLIP + FAISS".to_string(),
-            },
-        },
-        infrastructure: crate::api::client::InfraStatus {
-            redis: "ONLINE".to_string(),
-            tenant_shards: 1,
-            model_mode: "HF_OFFLINE".to_string(),
-        },
-        timestamp: "".to_string(),
     };
 
     view! {
@@ -262,7 +254,20 @@ pub fn MemoryHealthPage() -> impl IntoView {
 
             <Transition fallback=move || view! { <div style="color:#64748b;">"正在建立神经连接..."</div> }>
                 {move || {
-                    let d = stats_res.get().and_then(|res| res.ok().and_then(|resp| resp.ok.then(|| resp.data))).unwrap_or_else(|| get_fallback_data());
+                    let Some(d) = stats_res.get().and_then(|res| res.ok().and_then(|resp| resp.ok.then(|| resp.data))) else {
+                        return view! {
+                            <div class="header" style="border-color: rgba(239, 68, 68, 0.35);">
+                                <div class="title-area">
+                                    <h1>"多级记忆健康中枢"</h1>
+                                    <p style="color:#fca5a5;">"⚠️ 无法连接后端 `/api/memory/stats` 接口，已停止展示本地仿真假数据，请检查后端服务状态。"</p>
+                                </div>
+                                <div style="display:flex; align-items:center; gap:12px;">
+                                    <span class="badge offline">"服务离线"</span>
+                                    <button class="btn-gc" on:click=move |_| set_refresh_trigger.update(|n| *n += 1)>"🔄 重新连接"</button>
+                                </div>
+                            </div>
+                        }.into_view();
+                    };
                     
                     let l0 = d.layers.l0_working;
                     let l1 = d.layers.l1_semantic;
@@ -290,6 +295,17 @@ pub fn MemoryHealthPage() -> impl IntoView {
                         else { "❌" }
                     };
 
+                    let l1_big = l1
+                        .total_items
+                        .map(|n| n.to_string())
+                        .unwrap_or_else(|| get_icon(&l1.status).to_string());
+                    let l1_sub = format_layer_sub(&l1);
+                    let l2_big = l2
+                        .total_items
+                        .map(|n| n.to_string())
+                        .unwrap_or_else(|| get_icon(&l2.status).to_string());
+                    let l2_sub = format_layer_sub(&l2);
+
                     view! {
                         <div>
                             <div class="header">
@@ -315,15 +331,15 @@ pub fn MemoryHealthPage() -> impl IntoView {
                                 <div class="layer-card l1">
                                     <div class="layer-label">"L1 · Semantic Memory"</div>
                                     <div class="layer-name">"语义记忆"</div>
-                                    <div class="layer-metric-big">{get_icon(&l1.status)}</div>
-                                    <div class="layer-metric-sub">{l1.status}</div>
+                                    <div class="layer-metric-big">{l1_big}</div>
+                                    <div class="layer-metric-sub">{l1_sub}</div>
                                     <div class="layer-backend">{l1.backend}</div>
                                 </div>
                                 <div class="layer-card l2">
                                     <div class="layer-label">"L2 · Episodic Memory"</div>
                                     <div class="layer-name">"情景记忆"</div>
-                                    <div class="layer-metric-big">{get_icon(&l2.status)}</div>
-                                    <div class="layer-metric-sub">{l2.status}</div>
+                                    <div class="layer-metric-big">{l2_big}</div>
+                                    <div class="layer-metric-sub">{l2_sub}</div>
                                     <div class="layer-backend">{l2.backend}</div>
                                 </div>
                                 <div class="layer-card l3">
@@ -416,7 +432,7 @@ pub fn MemoryHealthPage() -> impl IntoView {
 
                             <div class="footer-ts">"最后更新于: " {move || if d.timestamp.is_empty() { format_time_now() } else { d.timestamp.clone() }}</div>
                         </div>
-                    }
+                    }.into_view()
                 }}
             </Transition>
         </div>

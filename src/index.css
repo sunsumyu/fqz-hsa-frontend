@@ -40,9 +40,10 @@ body {
 
 .sidebar-logo {
     height: 64px;
-    padding: 0 24px;
+    padding: 0 16px 0 24px;
     display: flex;
     align-items: center;
+    justify-content: space-between;
     background: #002140;
     font-size: 18px;
     font-weight: 600;
@@ -51,9 +52,65 @@ body {
     overflow: hidden;
 }
 
+.sidebar-logo-text {
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+}
+
 .sidebar-logo span {
     margin-left: 12px;
     color: var(--primary-color);
+}
+
+.sidebar-collapse-btn {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: rgba(255, 255, 255, 0.78);
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 14px;
+    line-height: 1;
+    flex-shrink: 0;
+    transition: all 0.2s ease;
+}
+
+.sidebar-collapse-btn:hover {
+    background: rgba(24, 144, 255, 0.25);
+    border-color: var(--primary-color);
+    color: #ffffff;
+}
+
+.sidebar.collapsed {
+    width: 64px;
+    flex-shrink: 0;
+}
+
+.sidebar.collapsed .sidebar-logo {
+    padding: 0;
+    justify-content: center;
+}
+
+.sidebar.collapsed .sidebar-logo-text,
+.sidebar.collapsed .tenant-selector,
+.sidebar.collapsed .group-title {
+    display: none;
+}
+
+.sidebar.collapsed .menu-item {
+    justify-content: center;
+    padding: 12px 0;
+    font-size: 0;
+}
+
+.sidebar.collapsed .menu-item i {
+    margin-right: 0;
+    font-size: 18px;
 }
 
 .sidebar .menu-list {
@@ -1071,13 +1128,25 @@ body {
 
 /* Markdown & Card Styles for Chat Bubbles */
 .chat-bubble h1, .chat-bubble h2, .chat-bubble h3 {
-    margin: 12px 0 8px 0;
+    margin: 14px 0 8px 0;
     color: #1a1a1a;
     font-weight: 600;
+    line-height: 1.45;
+}
+
+.chat-bubble h1 {
+    font-size: 18px;
+}
+
+.chat-bubble h2 {
+    font-size: 15.5px;
+    margin-top: 18px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #e2e8f0;
 }
 
 .chat-bubble h3 {
-    font-size: 16px;
+    font-size: 14.5px;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -1085,20 +1154,42 @@ body {
     padding: 4px 10px;
     background: #f8fafc;
     border-radius: 0 6px 6px 0;
-    margin-top: 16px;
+    margin-top: 14px;
 }
 
 .chat-bubble p {
-    margin: 8px 0;
+    margin: 6px 0;
+    line-height: 1.68;
 }
 
 .chat-bubble ul, .chat-bubble ol {
     padding-left: 20px;
-    margin: 8px 0;
+    margin: 6px 0;
+}
+
+.chat-bubble ul {
+    list-style-type: disc;
+}
+
+.chat-bubble ul > li {
+    list-style-type: disc;
+}
+
+.chat-bubble ol {
+    list-style-type: decimal;
+}
+
+.chat-bubble ol > li {
+    list-style-type: decimal;
 }
 
 .chat-bubble li {
     margin-bottom: 4px;
+    line-height: 1.65;
+}
+
+.chat-bubble li::marker {
+    color: #2563eb;
 }
 
 .chat-bubble table {
@@ -1723,3 +1814,360 @@ body {
     font-size: 12px;
 }
 
+
+
+/* ========================================================
+   智能稽核助手 · 深海蓝主题（对齐左侧导航 #001529 + #1890ff 体系）
+   仅作用于 .agent-container 及智能稽核助手页，不影响其它页面
+   ======================================================== */
+.view-container:has(.agent-container) {
+    padding: 0;
+    background: #000c17;
+}
+
+.view-container:has(.palace-wrapper) {
+    padding: 0;
+    background: #020617;
+}
+
+.agent-container {
+    background: #000c17;
+    border: none;
+}
+
+.agent-container .agent-main {
+    background: #001529;
+    border-color: #13304d;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+.agent-container .chat-input-area {
+    border-top-color: #13304d;
+}
+
+.agent-container .chat-input-wrapper input {
+    background: #0a2038;
+    border-color: #13304d;
+    color: #e6edf5;
+}
+
+.agent-container .chat-input-wrapper input::placeholder {
+    color: #94adc7;
+}
+
+.agent-container .chat-input-wrapper input:focus {
+    border-color: #1890ff;
+    box-shadow: 0 0 0 3px rgba(24, 144, 255, 0.16);
+}
+
+.agent-container .bubble-user {
+    background: #103457;
+    border: 1px solid #1d5a96;
+    color: #e6edf5;
+}
+
+.agent-container .bubble-ai {
+    max-width: 100%;
+    background: #0a2038;
+    color: #dbe6f2;
+    border-color: #13304d;
+    box-shadow: none;
+    padding: 16px 20px;
+}
+
+.agent-container .bubble-ai::before {
+    background: #1890ff;
+}
+
+.agent-container .bubble-ai strong {
+    color: #f8fafc;
+}
+
+.agent-container .chat-bubble h1,
+.agent-container .chat-bubble h2,
+.agent-container .chat-bubble h3 {
+    color: #f1f5f9;
+}
+
+.agent-container .chat-bubble h2 {
+    border-bottom-color: rgba(24, 144, 255, 0.22);
+}
+
+.agent-container .chat-bubble h3 {
+    background: rgba(24, 144, 255, 0.1);
+    border-left-color: #1890ff;
+}
+
+.agent-container .chat-bubble li::marker {
+    color: #38bdf8;
+}
+
+.agent-container .chat-bubble hr {
+    border-top-color: #13304d;
+}
+
+.agent-container .bubble-ai blockquote {
+    background: #0d2744;
+    border-left-color: #1d5a96;
+    color: #cbd5e1;
+}
+
+.agent-container .chat-bubble table,
+.agent-container .markdown-content table {
+    background: rgba(0, 12, 23, 0.55) !important;
+    border: 1px solid #163a5f;
+    border-radius: 8px !important;
+    margin: 10px 0 !important;
+    width: 100% !important;
+    box-sizing: border-box;
+    box-shadow: none;
+}
+
+.agent-container .chat-bubble th,
+.agent-container .markdown-content th {
+    background: #0f2c4c !important;
+    color: #93c5fd !important;
+    border-bottom: 1px solid #1d4a75;
+    font-size: 12.5px;
+    letter-spacing: 0.03em;
+    padding: 9px 12px;
+}
+
+.agent-container .chat-bubble td,
+.agent-container .markdown-content td {
+    color: #dbe6f2 !important;
+    border-bottom-color: rgba(22, 58, 95, 0.7);
+    padding: 9px 12px;
+    font-size: 13.5px;
+}
+
+.agent-container .markdown-content tr:nth-child(even) {
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.agent-container .markdown-content tr:hover {
+    background: rgba(24, 144, 255, 0.08);
+}
+
+.agent-container .audit-v2-container {
+    background: rgba(0, 21, 41, 0.7);
+    border-color: #13304d;
+    box-shadow: none;
+}
+
+.agent-container .audit-stat-item {
+    background: #0a2038;
+    border-color: #13304d;
+}
+
+.agent-container .audit-card {
+    background: #0a2038;
+    border-color: #13304d;
+}
+
+.agent-container .card-title {
+    color: #f1f5f9;
+}
+
+.agent-container .card-body,
+.agent-container .link-text {
+    color: #cbd5e1;
+}
+
+.agent-container .evidence-link {
+    background: #0d2744;
+}
+
+.agent-container .quick-prompt-btn {
+    background: #0a2038;
+    border-color: #13304d;
+    color: #b6cae0;
+}
+
+.agent-container .quick-prompt-btn:hover {
+    background: rgba(24, 144, 255, 0.14);
+    border-color: #1890ff;
+    color: #e6edf5;
+}
+
+.agent-container .quick-action-card {
+    background: #001529;
+    border-color: #13304d;
+}
+
+.agent-container .action-title {
+    color: #e6edf5;
+}
+
+.agent-container .chip {
+    background: #0a2038;
+    border-color: #13304d;
+    color: #93c5fd;
+}
+
+.agent-container .chip:hover {
+    background: #1890ff;
+    border-color: #1890ff;
+    color: #ffffff;
+}
+
+.side-panel-toggle-btn {
+    background: #001529;
+    border-color: #13304d;
+    color: #b6cae0;
+}
+
+.side-panel-toggle-btn:hover {
+    border-color: #1890ff;
+    color: #e6edf5;
+}
+
+.side-panel-edge-btn {
+    position: absolute;
+    top: 14px;
+    right: 18px;
+    z-index: 5;
+}
+
+/* 发送按钮在辅助栏展开、输入区变窄时不换行 */
+.agent-container .chat-input-wrapper .btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* 深色滚动条，避免浅色轨道在深色画布里突兀 */
+.agent-container ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.agent-container ::-webkit-scrollbar-track {
+    background: #001529;
+}
+
+.agent-container ::-webkit-scrollbar-thumb {
+    background: #13304d;
+    border-radius: 4px;
+}
+
+.agent-container ::-webkit-scrollbar-thumb:hover {
+    background: #1d4a75;
+}
+
+.agent-container ::-webkit-scrollbar-corner {
+    background: #001529;
+}
+
+/* 修复深色主题下原生 <select> 下拉弹窗白底浅字不可见问题 */
+.model-selector select {
+    color-scheme: dark;
+}
+
+.model-selector select option {
+    background-color: #001529;
+    color: #e2e8f0;
+}
+
+.model-selector select option:checked {
+    background-color: #1890ff;
+    color: #ffffff;
+}
+
+/* 政策依据与结构化字段卡片（保持完整圆角边界，与表格卡片左缘对齐） */
+.policy-basis-card {
+    margin: 10px 0 12px;
+    padding: 12px 16px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-left: 3px solid #2563eb;
+    border-radius: 8px;
+}
+
+.policy-basis-header {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #1e293b;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.chat-bubble ul.policy-basis-list,
+.policy-basis-list {
+    list-style: none;
+    margin: 0;
+    padding-left: 0;
+    counter-reset: policy-item;
+    color: #334155;
+    font-size: 13.5px;
+    line-height: 1.65;
+}
+
+.chat-bubble ul.policy-basis-list li,
+.policy-basis-list li {
+    counter-increment: policy-item;
+    position: relative;
+    padding-left: 28px;
+    padding-bottom: 7px;
+    margin-bottom: 7px;
+    border-bottom: 1px dashed #e2e8f0;
+}
+
+.chat-bubble ul.policy-basis-list li::before,
+.policy-basis-list li::before {
+    content: counter(policy-item, decimal-leading-zero);
+    position: absolute;
+    left: 0;
+    top: 2px;
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #2563eb;
+    background: rgba(37, 99, 235, 0.1);
+    border-radius: 4px;
+    padding: 1px 5px;
+    line-height: 1.35;
+}
+
+.chat-bubble ul.policy-basis-list li:last-child,
+.policy-basis-list li:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+.policy-basis-body {
+    color: #334155;
+    font-size: 13.5px;
+    line-height: 1.65;
+}
+
+.agent-container .policy-basis-card {
+    background: rgba(13, 39, 68, 0.72);
+    border: 1px solid #163a5f;
+    border-left: 3px solid #1890ff;
+    border-radius: 8px;
+}
+
+.agent-container .policy-basis-header {
+    color: #7dd3fc;
+}
+
+.agent-container .chat-bubble ul.policy-basis-list,
+.agent-container .policy-basis-list,
+.agent-container .policy-basis-body {
+    color: #dbe6f2;
+}
+
+.agent-container .chat-bubble ul.policy-basis-list li,
+.agent-container .policy-basis-list li {
+    border-bottom-color: rgba(56, 189, 248, 0.14);
+}
+
+.agent-container .chat-bubble ul.policy-basis-list li::before,
+.agent-container .policy-basis-list li::before {
+    color: #38bdf8;
+    background: rgba(24, 144, 255, 0.16);
+}

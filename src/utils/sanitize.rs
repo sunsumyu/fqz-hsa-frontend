@@ -13,7 +13,7 @@ pub fn sanitize_html(html: &str) -> String {
         "b", "i", "u", "s",
         "ul", "ol", "li", "table", "thead", "tbody", "tr", "th", "td",
         "pre", "code", "blockquote", "h1", "h2", "h3", "h4", "h5", "h6",
-        "a", "img", "hr",
+        "a", "img", "hr", "sup", "sub",
     ];
 
     let mut result = String::with_capacity(html.len());
